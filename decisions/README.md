@@ -233,3 +233,4 @@ Each library is a repository of its own, named by what it does since [Each libra
 - [The composer takes named refusals: handlers write :refusals, every reason has its text, the browser draws it with tr](2026-10-23-the-composer-takes-named-refusals.md) (built on tidy-up, not released), changed in part by [The composer plugs together the libraries that share groundwork-steps](2026-10-24-the-composer-plugs-the-libraries-that-share-groundwork-steps.md)
 - [Every background job runs as its kind's system actor, through doorman's run-as-system!](2026-10-23-every-background-job-runs-as-its-kinds-system-actor.md) (built on tidy-up, not released)
 - [A page can load its scripts with progress: :script-loading :deferred-tags or :fetched-with-progress](2026-11-19-a-page-can-load-its-scripts-with-progress.md)
+- [The browser start hands screens its store as five functions](2026-11-28-the-browser-start-hands-screens-its-store-as-five-functions.md) (v8.0.18)
