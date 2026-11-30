@@ -45,7 +45,7 @@
    :on-line-change dispatched with {:line :open} when it first opens,
    {:line :broken} once per break, {:line :back} when it opens again: an
    offline banner's status); then starts
-   groundwork-screens, re-frame over the store (dispatch-sync [:groundwork-screens/start …]), with
+   groundwork-screens, re-frame over the store (dispatch-sync its four starts, :groundwork-screens/start-answers first), with
    the store, the app's :query-shapes-of-pages and :placeholder, the
    page's languages and language, browser-build's load-module! with each
    module's stylesheet bundle from the page, the write's send function (the
@@ -322,22 +322,22 @@
                                                                         (tell-line! (if again? :back :open)))
                                                   :on-break           #(tell-line! :broken)
                                                   :reconnect-after-ms sse-reconnect-after-ms})]
-    (rf/dispatch-sync [:groundwork-screens/start {:store              (screens-store store)
-                                      :send-write!        send-write!
-                                      :retry-writes       (:retry-writes settings)
-                                      :pages              pages
-                                      :questions-of-pages questions-of-pages
-                                      :actions-question   actions-question
-                                      :actions-answer-shape access/my-actions-answer-shape
-                                      :shaper               shaper
-                                      :on-answer-failed   on-answer-failed
-                                      :on-signed-out      on-signed-out
-                                      :signed-out-reason  (when on-signed-out :groundwork-access/signed-out)
-                                      :on-move            on-move
-                                      :query-shapes-of-pages query-shapes-of-pages
-                                      :languages          {:settings languages :language-of-page language}
-                                      :load-module!       #(browser-build/load-module! module-stylesheets %)
-                                      :placeholder        placeholder}])
+    (rf/dispatch-sync [:groundwork-screens/start-answers {:store             (screens-store store)
+                                                          :send-write!       send-write!
+                                                          :retry-writes      (:retry-writes settings)
+                                                          :shaper            shaper
+                                                          :on-answer-failed  on-answer-failed
+                                                          :on-signed-out     on-signed-out
+                                                          :signed-out-reason (when on-signed-out :groundwork-access/signed-out)}])
+    (rf/dispatch-sync [:groundwork-screens/start-can-i {:actions-question     actions-question
+                                                        :actions-answer-shape access/my-actions-answer-shape}])
+    (rf/dispatch-sync [:groundwork-screens/start-texts {:languages {:settings languages :language-of-page language}}])
+    (rf/dispatch-sync [:groundwork-screens/start-pages {:pages                 pages
+                                                        :questions-of-pages    questions-of-pages
+                                                        :query-shapes-of-pages query-shapes-of-pages
+                                                        :on-move               on-move
+                                                        :load-module!          #(browser-build/load-module! module-stylesheets %)
+                                                        :placeholder           placeholder}])
     {:settings settings :shaper shaper :store store :sse-line sse-line
      :groundwork.browser.main/send-error! send-error!}))
 

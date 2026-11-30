@@ -9,7 +9,7 @@ settings and the page's document, `{:page js/document}`: a page nobody sees asks
 the server reloads, once per version; reopened after the sse delay when the
 server answered with an error; the app's `:on-line-change` dispatched with
 `{:line :open}` when it first opens, `{:line :broken}` once per break and
-`{:line :back}` when it opens again, an offline banner's status), then starts groundwork-screens (`[:groundwork-screens/start …]`, with
+`{:line :back}` when it opens again, an offline banner's status), then starts groundwork-screens (its four starts, `:groundwork-screens/start-answers` first, with
 the store, the write's send function (the send's options as `:groundwork-screens/send`
 wrote them, `{:once-key :keep-alive?}`: the key in the `idempotency-key`
 header, `:keep-alive?` as bridge's; each table a good answer's notes name

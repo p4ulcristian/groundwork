@@ -234,3 +234,4 @@ Each library is a repository of its own, named by what it does since [Each libra
 - [Every background job runs as its kind's system actor, through doorman's run-as-system!](2026-10-23-every-background-job-runs-as-its-kinds-system-actor.md) (built on tidy-up, not released)
 - [A page can load its scripts with progress: :script-loading :deferred-tags or :fetched-with-progress](2026-11-19-a-page-can-load-its-scripts-with-progress.md)
 - [The browser start hands screens its store as five functions](2026-11-28-the-browser-start-hands-screens-its-store-as-five-functions.md) (v8.0.18)
+- [The browser start starts groundwork-screens' four parts](2026-11-30-the-browser-start-starts-screens-four-ways.md) (v8.1.0)
