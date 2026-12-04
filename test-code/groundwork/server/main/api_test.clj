@@ -325,6 +325,7 @@
                        :referrer-policy "same-origin"
                        :script-loading :deferred-tags
                        :files {:folder files-folder :hashed-name-min-hex-digits 8 :hashed-file-cache-seconds 31536000}}
+   :offline           :none
    :health            {:live-path "/health/live" :ready-path "/health/ready"
                        :database-timeout-ms 500 :not-ready-before-stop-ms 1000}})
 

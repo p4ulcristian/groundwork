@@ -513,3 +513,15 @@ route with its challenge) and in a message's answer, the given map in a
 handler's steps and a job's run, and a second server with `:run-here?`
 false that runs no workers and counts the job it queues. The end-to-end test
 (`groundwork.end-to-end-test`) drives a sample app in a headless browser.
+
+## The offline copy
+
+With `:offline` naming pages, they keep a copy on the device: one service
+worker at `/groundwork/offline-worker.js`, made from the running build, keeps
+each such page, its modules (with `:also-modules`) and catalogs, and the
+answers groundwork-access names the same for everyone, and answers from them
+when the server is slow (`:wait-ms`) or gone. The browser half registers it
+at the page's scope and tells the app of an answer from the copy,
+`[:groundwork.offline/copy]`. `:offline :none` serves a worker that removes
+itself. `groundwork.server.main.offline`;
+[the decision](../../../../decisions/2026-12-04-a-page-may-keep-an-offline-copy.md).

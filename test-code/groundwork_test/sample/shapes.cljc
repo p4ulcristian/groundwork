@@ -11,6 +11,9 @@
   {:orders/of-shop {:params-shape [:map [:shop/id :uuid]]
                     :answer-shape [:vector order-shape]
                     :refusals     {}}
+   :notices/all    {:params-shape [:map]
+                    :answer-shape [:vector [:map [:notice/id :uuid] [:notice/text :string]]]
+                    :refusals     {}}
    :orders/add     {:params-shape [:map [:order/shop-id :uuid] [:order/note [:string {:min 1}]]]
                     :answer-shape [:map [:order/id :uuid]]
                     :refusals     {}}})

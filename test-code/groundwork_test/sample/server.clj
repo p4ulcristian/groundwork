@@ -1,8 +1,9 @@
 (ns groundwork-test.sample.server
   "The sample app's server half, for groundwork's end-to-end test: shops, each
-   a scope, and their orders; two handlers, the orders of a shop and a new
-   order; two pages, the orders of a shop and the reports, a module
-   loaded on demand."
+   a scope, and their orders and notices; three handlers, the orders of a
+   shop, a new order and every shop's notices (anyone's to read, so the
+   offline copy keeps them); two pages, the orders of a shop (kept offline)
+   and the reports, a module loaded on demand."
   (:require
    [groundwork-postgres.api :as postgres]
    [groundwork-access.api :as access]
@@ -12,7 +13,7 @@
 (def scope-kinds
   (access/check-scope-kinds
    {:shop {:table   :shops :parent nil :single? false
-           :actions {:orders/see #{:read} :orders/add #{:read :insert}}
+           :actions {:orders/see #{:read} :orders/add #{:read :insert} :notices/see #{:read}}
            :roles   {"Staff" #{:orders/see :orders/add}}
            :denies  []}}))
 
@@ -43,6 +44,24 @@
    :access   [{:allow #{:orders/see :orders/add} :only :all-of-the-action :to [:member :order/shop-id]}]
    :live-updates :tell})
 
+(def notices
+  {:table    :notices
+   :columns  [[:notice/id :uuid {:primary-key? true :default :random-uuid}]
+              [:notice/shop-id :uuid {:references {:to :shop/id :on-delete :refuse :on-update :refuse :checked-at :statement}}]
+              [:notice/text :string]]
+   :indexes  []
+   :uniques  []
+   :checks   []
+   :references []
+   :triggers  []
+   :access   [{:allow :notices/see :only :all-of-the-action :to :anyone}]
+   :live-updates :tell})
+
+(def ^:private find-notices
+  (postgres/make-query-from-sql-text
+   "sample: every notice"
+   "SELECT notice__id, notice__text FROM notices ORDER BY notice__text"))
+
 (def ^:private find-orders-of-shop
   (postgres/make-query-from-sql-text
    "sample: the orders of a shop"
@@ -65,6 +84,16 @@
                                                     (steps/add-answer-to-context
                                                      context (postgres/find-rows (:groundwork-access/transaction context) find-orders-of-shop
                                                                                  (select-keys message-data [:shop/id]))))}]})
+   :notices/all    (merge (:notices/all shapes/shapes-by-name)
+                          {:action       :notices/see
+                           :scope        :no-scope                 ; anyone's: the same answer whoever asks
+                           :rate-limit   nil
+                           :daily-caps   []
+                           :run-steps-in nil
+                           :steps        [{:name  :sample/find-notices
+                                           :enter (fn [context]
+                                                    (steps/add-answer-to-context
+                                                     context (postgres/find-rows (:groundwork-access/transaction context) find-notices {})))}]})
    :orders/add     (merge (:orders/add shapes/shapes-by-name)
                           {:action       :orders/add
                            :scope        [:shop :order/shop-id]
@@ -92,7 +121,7 @@
   [settings]
   {:settings             settings
    :browser-modules      browser-modules
-   :tables               [shops orders]
+   :tables               [shops orders notices]
    :extensions           []
    :functions            []
    :views                []

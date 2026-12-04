@@ -136,6 +136,11 @@
    :page              {:viewport "width=device-width, initial-scale=1"
                        :content-security-policy :none :referrer-policy "same-origin" :script-loading :deferred-tags
                        :files {:folder files-folder :hashed-name-min-hex-digits 8 :hashed-file-cache-seconds 31536000}}
+   ;; the orders page keeps an offline copy, with the reports it loads on demand
+   :offline           {:pages         {:orders/page {:also-modules [:reports]}}
+                       :wait-ms       1000
+                       :most-kept     {:pages 20 :code 100 :answers 100 :outside 100}
+                       :outside-files []}
    :health            {:live-path "/health/live" :ready-path "/health/ready"
                        :database-timeout-ms 1000 :not-ready-before-stop-ms 2000}})
 
@@ -189,7 +194,8 @@
                                 (fn [transaction]
                                   (access/add-scope! transaction sample/scope-kinds :shop annas-shop anna nil)
                                   (access/add-scope! transaction sample/scope-kinds :shop bobs-shop bob nil)))
-  (run-sql! owner-pool (str "INSERT INTO orders (order__shop_id, order__note) VALUES ('" annas-shop "', 'a-seed'), ('" bobs-shop "', 'b-seed')")))
+  (run-sql! owner-pool (str "INSERT INTO orders (order__shop_id, order__note) VALUES ('" annas-shop "', 'a-seed'), ('" bobs-shop "', 'b-seed')"))
+  (run-sql! owner-pool (str "INSERT INTO notices (notice__shop_id, notice__text) VALUES ('" annas-shop "', 'Closed Monday'), ('" bobs-shop "', 'Open late')")))
 
 (defn- get-text
   "A plain GET: [status body], with a bearer token when given."
@@ -410,6 +416,20 @@
                                   (cdp/evaluate connection anna-3 "[...document.querySelectorAll('head script[src]')].map(s => new URL(s.src).pathname).join(' ')"))
                       "and their code, in the shell, the root first")
                   (cdp/close-page! connection anna-3)))
+              (testing "13a. the offline copy: the worker takes the orders page, keeps its files, the page and the notices"
+                (is (= 200 (first (get-text (str origin "/groundwork/offline-worker.js") nil))))
+                (is (= "/shops/" (cdp/wait-for connection anna-1 "navigator.serviceWorker.controller ? (async () => (await navigator.serviceWorker.getRegistration()).scope.replace(location.origin, ''))() : null" 15000))
+                    "registered at the page's scope, and controlling it")
+                (is (true? (cdp/wait-for connection anna-1 (str "(async () => { const n = (await caches.keys()).find(k => k.startsWith('groundwork-offline-answers-'));"
+                                                                " if (!n) return null; const c = await caches.open(n);"
+                                                                " return (await c.keys()).length === 1 ? true : null })()")
+                                         15000))
+                    "the notices kept once (asked again through the worker when it took over); not the orders, which are Anna's")
+                (is (true? (cdp/wait-for connection anna-1 (str "(async () => { const n = (await caches.keys()).find(k => k.startsWith('groundwork-offline-code-'));"
+                                                                " if (!n) return null; const p = (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname);"
+                                                                " return p.some(x => x.startsWith('/js/reports.')) && p.includes('/groundwork_test/sample/i18n/de.json') ? true : null })()")
+                                         15000))
+                    "the module it loads on demand and every catalog, downloaded when it installed"))
               (testing "8. ready 200; 503 while stopping"
                 (is (= 200 (first (get-text (str origin "/health/ready") nil))))
                 (let [stopping (future (main/stop-app! running))]
@@ -419,7 +439,20 @@
                          (get-text (str origin "/health/ready") nil)))
                   @stopping
                   (is (= "broken" (cdp/wait-for connection anna-1 "(l => l === 'broken' ? l : null)(document.querySelector('#line')?.dataset.line)" 10000))
-                      "the open page's :on-line-change heard the line break"))))
+                      "the open page's :on-line-change heard the line break")))
+              (testing "13b. the server gone, the orders page opens from the copy, in a new tab: its texts, the notices; the app told"
+                (let [anna-5 (cdp/open-page! connection annas)]
+                  (is (nil? (:errorText (cdp/go-to! connection anna-5 (str origin "/shops/" annas-shop "/orders"))))
+                      "the navigation answered, by the worker: the server is gone")
+                  (is (= "Orders of my shop" (cdp/wait-for connection anna-5 "document.querySelector('#title')?.textContent || null" 15000))
+                      "the page, its code and its texts, from the copy")
+                  (is (= "Closed Monday,Open late"
+                         (cdp/wait-for connection anna-5 "(t => t || null)([...document.querySelectorAll('#notices li')].map(l => l.textContent).join(','))" 10000))
+                      "the notices, from the saved answer")
+                  (is (re-matches #"\d{4}-\d\d-\d\dT.*Z"
+                                  (str (cdp/wait-for connection anna-5 "document.querySelector('#offline-copy')?.dataset.savedAt || null" 10000)))
+                      "the app heard an answer came from the copy, and when it was saved")
+                  (is (= [] (list-notes connection anna-5)) "Anna's orders were never kept"))))
             (finally
               (cdp/quit! connection)
               (when-not @stopped? (main/stop-app! running)))))

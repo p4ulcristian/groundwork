@@ -2,8 +2,9 @@
   "The sample app's browser half, for groundwork's end-to-end test: one page,
    the orders of a shop, with a form that adds one when the person may
    (groundwork-screens's can-i?), holding the page while a note is unsaved; a link to
-   the reports, whose page is drawn by a module loaded on demand; and the
-   sse line's status, over every page."
+   the reports, whose page is drawn by a module loaded on demand; every
+   shop's notices (kept by the offline copy); and the sse line's status and
+   the offline copy's word, over every page."
   (:require
    [groundwork.browser.main.api :as main]
    [groundwork-test.sample.shapes :as shapes]
@@ -63,7 +64,8 @@
   (let [{:keys [status data error]} @(rf/subscribe [:groundwork-screens/answer [:orders/of-shop {:shop/id shop-id}]])
         actions               @(rf/subscribe [:groundwork-screens/answer [:groundwork-access/my-actions {}]])
         can-add?              @(rf/subscribe [:groundwork-screens/can-i? :orders/add [:shop shop-id]])
-        last-add              @(rf/subscribe [::last-add])]
+        last-add              @(rf/subscribe [::last-add])
+        notices               @(rf/subscribe [:groundwork-screens/answer [:notices/all {}]])]
     [:main.sample {:data-actions (name (:status actions :none))}
      [:h1#title (screens/tr :orders/title {})]
      (case status
@@ -72,6 +74,8 @@
        [:p#loading (name (or status :none))])
      (when can-add? [add-form shop-id])
      [:p#last-add (when last-add (str (name (:status last-add)) " " (some-> last-add :data :order/id str)))]
+     (into [:ul#notices {:data-status (name (:status notices :none))}]
+           (for [{:notice/keys [id text]} (:data notices)] ^{:key (str id)} [:li text]))
      [:a#to-reports {:href "/reports"} "Reports"]]))
 
 (add-drawer! :orders/page (fn [{:keys [shop-id]}] [orders-page (parse-uuid shop-id)]))
@@ -84,13 +88,15 @@
 (defn- root []
   [:<>
    [:p#line {:data-line (some-> @(rf/subscribe [::line]) name)}]
+   [:p#offline-copy {:data-saved-at (:saved-at @(rf/subscribe [:groundwork.offline/copy]))}]
    [screens/show-page draw-page]])
 
 (defn start! []
   (let [app (main/start-app! {:shapes-by-name        shapes/shapes-by-name
                              :sse-handlers          {}
                              :questions-of-pages    {:orders/page  (fn [{:keys [path-params]}]
-                                                                     [[:orders/of-shop {:shop/id (parse-uuid (:shop-id path-params))}]])
+                                                                     [[:orders/of-shop {:shop/id (parse-uuid (:shop-id path-params))}]
+                                                                      [:notices/all {}]])
                                                      :reports/page (fn [_] [])}
                              :on-answer-failed      nil
                              :on-signed-out         nil

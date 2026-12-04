@@ -125,6 +125,7 @@
    [groundwork-browser-build.page :as browser-page]
    [groundwork-languages.api :as languages]
    [groundwork.server.main.asker :as asker]
+   [groundwork.server.main.offline :as offline]
    [clojure.java.io :as io]
    [clojure.string :as str]
    [malli.core :as malli]
@@ -175,7 +176,10 @@
    module's stylesheet bundle, for browser-build's load-module! (its
    stylesheets-for-load-module, read once from the build's manifests), the
    pages, without their :frame-ancestors, which only the server's headers
-   say. The request's :language is added per request."
+   say. The request's :language is added per request, and its
+   :offline-scope: where the offline copy's worker is registered on this
+   page, or nil for a page that keeps no copy
+   (groundwork.server.main.offline)."
   [{:keys [version live-updates browser-shaped-json run-once languages visitors]
     {:keys [addresses sse-reconnect-after-ms ws-reopen-after-ms]} :bridge
     {{:keys [folder]} :files} :page}
@@ -461,7 +465,7 @@
         origin      (get-in settings [:access :allowed-origin])
         nonce?      (true? (get-in settings [:page :content-security-policy :nonce?]))
         random      (SecureRandom.)]
-    (fn [{:groundwork.server.main/keys [language path] :as request}]
+    (fn [{:groundwork.server.main/keys [language path address-language] :as request}]
       (if-not (= :get (:request-method request))
         {:status 404 :headers {} :body ""}
         (let [page                       (find-page-of-request pages request)
@@ -480,7 +484,10 @@
             {:status  (:status rendered)
              :headers (make-headers settings nonce (if page (:frame-ancestors page) not-found-frame-ancestors))
              :body    (make-page-html shaper settings (get files-of-modules (if page (:module page) not-found-module))
-                                      (assoc browser-settings :language language)
+                                      (assoc browser-settings
+                                             :language language
+                                             :offline-scope (offline/find-offline-scope (:offline settings) page address-language
+                                                                                        (:languages settings)))
                                       language (languages/make-alternate-links (:languages settings) origin path)
                                       rendered nonce)}))))))
 

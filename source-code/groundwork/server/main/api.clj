@@ -191,6 +191,7 @@
    [groundwork.server.main.files :as files]
    [groundwork.server.main.health :as health]
    [groundwork.server.main.metrics :as metrics]
+   [groundwork.server.main.offline :as offline]
    [groundwork.server.main.page :as page]
    [groundwork.server.main.run-once :as run-once]
    [groundwork.server.main.tools :as tools]
@@ -526,6 +527,7 @@
    [:email email-settings-shape]
    [:live-updates live-updates-settings-shape]
    [:page page-settings-shape]
+   [:offline offline/settings-shape]
    [:health health-settings-shape]])
 
 (defn- throw-bad-settings [errors]
@@ -816,8 +818,9 @@
 
 (defn- make-routes [{:keys [settings pages may-upload? on-delivery-event on-inbound-email routes tables scope-kinds]}
                     {:keys [shaper running-logger log app-meter pool running-health handlers running-live-updates
-                            running-file-storages running-mailer find-session-step answer-as page-handler]}]
+                            running-file-storages running-mailer find-session-step answer-as page-handler worker-text]}]
   (-> (health/make-health-routes shaper log app-meter pool running-health settings)
+      (conj (offline/make-worker-route worker-text))
       (into (errors/make-errors-routes shaper running-logger settings))
       (into (groundwork-metrics/make-metrics-routes app-meter (get-in settings [:metrics :route])))
       (into (visitors/make-visitor-routes shaper pool settings))
@@ -904,6 +907,7 @@
                            (if (contains? page :frame-ancestors)
                              (str page-name " names :frame-ancestors " (pr-str (:frame-ancestors page)) ", not one of " framing)
                              (str page-name " names no :frame-ancestors, who may frame it: one of " framing)))
+                         (offline/find-problems (get-in app [:settings :offline]) pages known)
                          (when-not (contains? known not-found-module)
                            [(str ":not-found-module is " (pr-str not-found-module) ", which :browser-modules doesn't have")])
                          (when-not (contains? frame-ancestors-values not-found-frame-ancestors)
@@ -942,6 +946,7 @@
    :email         #'email-settings-shape
    :live-updates        #'live-updates-settings-shape
    :page            #'page-settings-shape
+   :offline         #'offline/settings-shape
    :health          #'health-settings-shape})
 
 (defn- make-live-repl-tools
@@ -1084,6 +1089,24 @@
                                           file-storage/stop-file-storage!)]))
         (sort-by key (get-in settings [:file-storage :storages]))))
 
+(defn- make-offline-worker-text
+  "The offline copy's worker (groundwork.server.main.offline), made from the
+   running build's files and the ready handlers, once, after the watch's
+   first compile; the removing worker for :offline :none."
+  [{:keys [settings pages tables scope-kinds]} handlers]
+  (let [offline-settings (:offline settings)]
+    (offline/make-worker-text
+     (when (map? offline-settings)
+       (offline/make-worker-config offline-settings
+                                   {:app-pages                 pages
+                                    :handlers                  handlers
+                                    :tables                    tables
+                                    :scope-kinds               scope-kinds
+                                    :files-folder              (get-in settings [:page :files :folder])
+                                    :http-address              (get-in settings [:bridge :addresses :http])
+                                    :language-settings         (:languages settings)
+                                    :hashed-name-min-hex-digits (get-in settings [:page :files :hashed-name-min-hex-digits])})))))
+
 (defn start-app!
   "Starts the app (see the namespace). Returns the running app, for stop-app!:
    {:settings :shaper :logger :log :meter :texts :pool :counting-pool :listening-pool :file-storages :mailer :given :handlers :live-updates :workers :watching :health :server :live-repl},
@@ -1200,7 +1223,8 @@
                                                                    :pool pool :running-health running-health :handlers handlers
                                                                    :running-live-updates running-live-updates :running-file-storages running-file-storages
                                                                    :running-mailer running-mailer :find-session-step find-session-step
-                                                                   :answer-as answer-as :page-handler page-handler})
+                                                                   :answer-as answer-as :page-handler page-handler
+                                                                   :worker-text (make-offline-worker-text app handlers)})
                                                  {:files     (get-in settings [:page :files])
                                                   :not-found page-handler})
                                                 (:languages settings)

@@ -84,6 +84,20 @@
    caught the same way, :kind :render. :version is the page's version
    setting. A failure sending one is dropped: it can't be sent either.
 
+   The offline copy (groundwork.server.main.offline): on a page the server
+   says keeps one (the page's :offline-scope), start-app! registers its
+   worker (/groundwork/offline-worker.js) with that scope, and, opened
+   from the home screen, asks the browser to keep the copy
+   (navigator.storage.persist); on any other page a worker that still
+   controls it is taken off. When the worker takes over it says so and
+   every watched question is asked again through it, so it keeps them.
+   An answer given from a saved copy, while the server was slow or gone,
+   is told to the app:
+
+     @(rf/subscribe [:groundwork.offline/copy])
+     ;; nil, or {:saved-at \"2026-12-03T09:12:00.000Z\" :shown-at 1764840000000}:
+     ;; the oldest saved answer shown, and when one was last shown (Date.now)
+
    start-visitor-session! gives a visitor (someone not signed in) a
    session of their own, the first time the app keeps something for them
    (a cart): a POST to the page's :visitor-path, whose answer sets the
@@ -171,7 +185,7 @@
 (defn read-settings-from-page
   "What the server put in the page: {:version :addresses
    :sse-reconnect-after-ms :ws-reopen-after-ms :live-updates :shaped-json
-   :retry-writes :visitor-path :languages :language :module-stylesheets :pages}.
+   :retry-writes :visitor-path :languages :language :offline-scope :module-stylesheets :pages}.
    Read by the browser's JSON.parse, keys as keywords with their namespace
    (\"orders/page\" is :orders/page): the shaper is made from what this
    reads, so there is none yet. The element holds the JSON as a JSON
@@ -182,6 +196,64 @@
     (js->clj (js/JSON.parse (js/JSON.parse (.-textContent element))) :keywordize-keys true)
     (throw (ex-info "The page has no groundwork-settings: it didn't come from groundwork.server.main's page shell"
                     {:type :groundwork.browser.main/no-settings}))))
+
+(def ^:private question-names-header
+  "The header a message of questions names them in, for the offline
+   copy's worker: \"notices/all,orders/of-shop\"."
+  "x-groundwork-questions")
+
+(defn- name-questions [message]
+  (.join (clj->js (sort (map #(subs (str %) 1) (keys message)))) ","))
+
+(def ^:private offline-worker-path
+  "groundwork.server.main.offline's worker-path."
+  "/groundwork/offline-worker.js")
+
+(defn- older-saved-at
+  "The older of two saved times (ISO text, nil for none)."
+  [a b]
+  (cond (nil? a) b
+        (nil? b) a
+        (neg? (compare a b)) a
+        :else b))
+
+(rf/reg-event-db
+ :groundwork.offline/shown
+ (fn [db [_ saved-at]]
+   (-> db
+       (update-in [:groundwork.offline/copy :saved-at] older-saved-at saved-at)
+       (assoc-in [:groundwork.offline/copy :shown-at] (js/Date.now)))))
+
+(rf/reg-sub
+ :groundwork.offline/copy
+ (fn [db _] (get db :groundwork.offline/copy)))
+
+(defn- opened-from-home-screen? []
+  (or (true? (.-standalone js/navigator))
+      (and (exists? js/matchMedia) (.-matches (js/matchMedia "(display-mode: standalone)")))))
+
+(defn- start-offline-copy!
+  "Register the offline copy's worker at the page's scope, or take off one
+   that controls a page that keeps no copy; hear what it says. A browser
+   without workers (or one that refuses: a private window) has no copy."
+  [{:keys [offline-scope]} store]
+  (when-let [^js workers (some-> js/navigator .-serviceWorker)]
+    (.addEventListener workers "message"
+                       (fn [^js event]
+                         (let [data (.-data event)]
+                           (case (some-> data .-type)
+                             "groundwork-offline/saved" (rf/dispatch [:groundwork.offline/shown (.-savedAt data)])
+                             "groundwork-offline/ready" (live-updates/hear-missed-changes! store)
+                             nil))))
+    (if offline-scope
+      (do (-> (.register workers offline-worker-path #js {:scope offline-scope})
+              (.catch (fn [error] (js/console.warn "groundwork: no offline copy on this device" error))))
+          (when (and (opened-from-home-screen?) (some-> js/navigator .-storage .-persist))
+            (-> (.persist (.-storage js/navigator)) (.catch (fn [_] nil)))))
+      (when-let [^js controller (.-controller workers)]
+        (when (.endsWith (.-scriptURL controller) offline-worker-path)
+          (-> (.getRegistration workers)
+              (.then (fn [^js registration] (when registration (.unregister registration))))))))))
 
 (defn- reload-when-older! [{:keys [version]} server-version]
   ;; once per version: two servers of different versions (a rolling deploy)
@@ -302,7 +374,9 @@
         shapes-by-name (make-shapes-by-name shapes-by-name)
         ;; made once: bridge checks the shapes here, not on every request
         send-http!     (bridge/make-http-sender (:http addresses) shapes-by-name {:shaper shaper})
-        send!          #(send-http! % {:headers {} :keep-alive? false})
+        ;; a question's names in a header, for the offline copy's worker, which keeps
+        ;; only messages whose every name is one it keeps (a write carries none)
+        send!          #(send-http! % {:headers {question-names-header (name-questions %)} :keep-alive? false})
         tell-line!     #(when on-line-change (rf/dispatch (conj on-line-change {:line %})))
         send-error!    (make-error-sender send! (:version settings))
         _              (send-errors-to-server! send-error!)
@@ -322,6 +396,7 @@
                                                                         (tell-line! (if again? :back :open)))
                                                   :on-break           #(tell-line! :broken)
                                                   :reconnect-after-ms sse-reconnect-after-ms})]
+    (start-offline-copy! settings store)
     (rf/dispatch-sync [:groundwork-screens/start-answers {:store             (screens-store store)
                                                           :send-write!       send-write!
                                                           :retry-writes      (:retry-writes settings)

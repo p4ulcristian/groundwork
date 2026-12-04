@@ -118,5 +118,6 @@
  :page              {:viewport "width=device-width, initial-scale=1"
                      :content-security-policy :none :referrer-policy "same-origin" :script-loading :deferred-tags
                      :files {:folder "target/sample/public" :hashed-name-min-hex-digits 8 :hashed-file-cache-seconds 31536000}}
+ :offline           :none
  :health            {:live-path "/health/live" :ready-path "/health/ready"
                      :database-timeout-ms 1000 :not-ready-before-stop-ms 0}}
