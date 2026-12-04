@@ -1,6 +1,6 @@
 # A page may keep an offline copy: one service worker, made from the running build, keeps its files, the page and the answers the same for everyone
 
-> The user's decision, 2026-12-04, for Iron Rainbow's customizer on a bad connection (a shop's tablet, a customer on a phone). On the offline-copy branch. Goes with groundwork-access's [A read whose answer is the same for everyone may be kept](https://github.com/p4ulcristian/groundwork-access/blob/main/decisions/2026-12-04-a-read-the-same-for-everyone-may-be-kept.md).
+> The user's decision, 2026-12-04, for Iron Rainbow's customizer on a bad connection (a shop's tablet, a customer on a phone). Since v8.2.0. Goes with groundwork-access's [A read whose answer is the same for everyone may be kept](https://github.com/p4ulcristian/groundwork-access/blob/main/decisions/2026-12-04-a-read-the-same-for-everyone-may-be-kept.md) (v0.8.16).
 
 **Decision:** a new setting, `:offline`: `:none`, or the pages that keep a copy (each with `:also-modules`, the modules it loads on demand), `:wait-ms`, `:most-kept` and `:outside-files`. groundwork serves one service worker at the fixed address `/groundwork/offline-worker.js` (`Service-Worker-Allowed: /`, no-cache), made at the start from the running build (`groundwork.server.main.offline`):
 
