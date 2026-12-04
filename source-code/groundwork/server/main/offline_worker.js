@@ -26,7 +26,9 @@
  * shows one person another's rows. The browser half names a message's
  * questions in its x-groundwork-questions header (a write carries none),
  * so the worker steps aside at once for anything it doesn't keep; a kept
- * message is stored under its names and a hash of its body. Writes, other
+ * message is stored under its names and a hash of its body, and only when
+ * every question in it was answered (a refusal comes back 200 too, and is
+ * never kept). Writes, other
  * questions, the sse line and every address without a file's extension,
  * a request with keepalive, a range and every other site's requests pass
  * straight through, never touching the worker.
@@ -124,10 +126,10 @@ self.addEventListener('fetch', event => {
 // The server's answer if it starts within waitMs (kept for next time), else
 // the saved copy (the server's answer, when it comes, is still kept). With
 // nothing saved: whatever the server gives, however long it takes.
-async function freshOrSaved(event, kind, key, go) {
+async function freshOrSaved(event, kind, key, go, worthKeeping = async () => true) {
   const cache = await caches.open(CACHE[kind]);
   const fresh = go().then(async res => {
-    if (keepable(res)) await keep(cache, kind, key, res.clone());
+    if (keepable(res) && await worthKeeping(res.clone())) await keep(cache, kind, key, res.clone());
     return res;
   });
   event.waitUntil(fresh.catch(() => {}));
@@ -161,7 +163,19 @@ async function question(event, names) {
   const req = event.request;
   const body = await req.clone().text();
   const key = new Request(`${self.location.origin}/groundwork/offline-answers/${encodeURIComponent(names.join(','))}?body=${await sha256(body)}`);
-  return freshOrSaved(event, 'answers', key, () => fetch(req));
+  return freshOrSaved(event, 'answers', key, () => fetch(req), answeredEveryQuestion);
+}
+
+// Whether every question of a message was answered: a refusal (another
+// site's request, a limit, the server's own trouble) comes back 200 too,
+// {"orders/list": {"groundwork-steps/refused": …}}, and is never kept.
+async function answeredEveryQuestion(res) {
+  try {
+    const answers = await res.json();
+    return Object.values(answers).every(a => !(a && typeof a === 'object' && !Array.isArray(a) && 'groundwork-steps/refused' in a));
+  } catch {
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------------------
