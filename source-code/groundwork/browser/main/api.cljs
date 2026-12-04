@@ -232,19 +232,62 @@
   (or (true? (.-standalone js/navigator))
       (and (exists? js/matchMedia) (.-matches (js/matchMedia "(display-mode: standalone)")))))
 
+(def ^:private most-handed-over
+  "How many questions a page notes before the worker has it."
+  300)
+
+(defn- note-questions-until-the-worker-has-the-page!
+  "A page's first visit isn't the worker's: a browser gives a page to a
+   worker only from its next load. Until it has this one, every message of
+   questions sent to the http address (bridge's, by the global fetch, its
+   names in the x-groundwork-questions header) is noted with its body and,
+   once in, its answer's text; a write (no header) never is. Returns
+   (hand-over! controller): the notes posted to the worker, which keeps
+   what it may, and no more noting. The wrapper stays (another may have
+   wrapped fetch after it) and only passes through from then on."
+  [http-address]
+  (let [asked    (atom [])
+        noting?  (atom true)
+        original (.-fetch js/window)]
+    (set! (.-fetch js/window)
+          (fn [input ^js init]
+            (let [result (.call original js/window input init)
+                  names  (some-> init .-headers (unchecked-get question-names-header))]
+              (if (and @noting? names (= input http-address) (< (count @asked) most-handed-over)
+                       (nil? (.. js/navigator -serviceWorker -controller)))
+                (.then result (fn [^js response]
+                                (when (.-ok response)
+                                  (-> (.text (.clone response))
+                                      (.then #(when @noting? (swap! asked conj #js {:names names :body (.-body init) :answer %})))
+                                      (.catch (fn [_] nil))))
+                                response))
+                result))))
+    (fn hand-over! [^js controller]
+      (when (and @noting? controller (seq @asked))
+        (.postMessage controller #js {:type "groundwork-offline/keep" :asked (into-array @asked)}))
+      (reset! noting? false)
+      (reset! asked []))))
+
 (defn- start-offline-copy!
   "Register the offline copy's worker at the page's scope, or take off one
    that controls a page that keeps no copy; hear what it says. A browser
-   without workers (or one that refuses: a private window) has no copy."
-  [{:keys [offline-scope]} store]
+   without workers (or one that refuses: a private window) has no copy.
+   When the worker says it has the page, what the page asked before is
+   handed to it and the watched questions are asked again through it."
+  [{:keys [offline-scope addresses]} store]
   (when-let [^js workers (some-> js/navigator .-serviceWorker)]
-    (.addEventListener workers "message"
-                       (fn [^js event]
-                         (let [data (.-data event)]
-                           (case (some-> data .-type)
-                             "groundwork-offline/saved" (rf/dispatch [:groundwork.offline/shown (.-savedAt data)])
-                             "groundwork-offline/ready" (live-updates/hear-missed-changes! store)
-                             nil))))
+    (let [hand-over! (when (and offline-scope (nil? (.-controller workers)))
+                       (note-questions-until-the-worker-has-the-page! (:http addresses)))]
+      (.addEventListener workers "message"
+                         (fn [^js event]
+                           (let [data (.-data event)]
+                             (case (some-> data .-type)
+                               "groundwork-offline/saved" (rf/dispatch [:groundwork.offline/shown (.-savedAt data)])
+                               "groundwork-offline/ready" (do (when hand-over! (hand-over! (.-controller workers)))
+                                                              (live-updates/hear-missed-changes! store))
+                               nil))))
+      (when hand-over!
+        (.addEventListener workers "controllerchange" #(hand-over! (.-controller workers)))))
     (if offline-scope
       (do (-> (.register workers offline-worker-path #js {:scope offline-scope})
               (.catch (fn [error] (js/console.warn "groundwork: no offline copy on this device" error))))

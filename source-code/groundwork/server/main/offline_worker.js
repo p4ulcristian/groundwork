@@ -37,8 +37,12 @@
  * the modules it loads on demand and those they depend on), best effort.
  * Taking over, it drops the caches of other builds and saves the offline
  * pages open in a window, then tells each window ({type:
- * "groundwork-offline/ready"}), whose browser half asks its questions again
- * through it, so they are kept too. Each answer given from a saved copy
+ * "groundwork-offline/ready"}). A page's first visit isn't the worker's (a
+ * browser gives a page to a worker only from its next load), so the
+ * browser half hands over what it asked before ({type:
+ * "groundwork-offline/keep", asked: [{names, body, answer}]}), which the
+ * worker keeps as if they had passed through it, and asks its watched
+ * questions again through it. Each answer given from a saved copy
  * is told to the window that asked ({type: "groundwork-offline/saved",
  * savedAt}).
  */
@@ -89,6 +93,24 @@ self.addEventListener('activate', event => {
     }));
   })());
 });
+
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type === 'groundwork-offline/keep' && Array.isArray(data.asked)) event.waitUntil(keepAsked(data.asked));
+});
+
+// What a page asked before the worker had it, handed over: kept as if it had
+// passed through, each message only when it is kept and every question in it
+// was answered.
+async function keepAsked(asked) {
+  const cache = await caches.open(CACHE.answers);
+  for (const { names, body, answer } of asked.slice(0, CONFIG.mostKept.answers)) {
+    const list = String(names || '').split(',').filter(Boolean);
+    if (!list.length || !list.every(name => KEPT.has(name)) || typeof body !== 'string' || typeof answer !== 'string') continue;
+    const res = new Response(answer, { status: 200, headers: { 'content-type': 'application/json' } });
+    if (await answeredEveryQuestion(res.clone())) await keep(cache, 'answers', await answerKey(list, body), res);
+  }
+}
 
 self.addEventListener('fetch', event => {
   const req = event.request;
@@ -162,8 +184,12 @@ async function savedOrFetched(event, kind, req) {
 async function question(event, names) {
   const req = event.request;
   const body = await req.clone().text();
-  const key = new Request(`${self.location.origin}/groundwork/offline-answers/${encodeURIComponent(names.join(','))}?body=${await sha256(body)}`);
-  return freshOrSaved(event, 'answers', key, () => fetch(req), answeredEveryQuestion);
+  return freshOrSaved(event, 'answers', await answerKey(names, body), () => fetch(req), answeredEveryQuestion);
+}
+
+// Where a message's answer is kept: its names and a hash of its body.
+async function answerKey(names, body) {
+  return new Request(`${self.location.origin}/groundwork/offline-answers/${encodeURIComponent(names.join(','))}?body=${await sha256(body)}`);
 }
 
 // Whether every question of a message was answered: a refusal (another
