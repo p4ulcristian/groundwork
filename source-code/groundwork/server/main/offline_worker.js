@@ -17,9 +17,12 @@
  *   /groundwork/)
  *
  *   a hashed file of the build,      the saved copy if there is one, else
- *   a font, an outside file (a       downloaded and kept: their names
- *   host and path the settings       change when their content does
- *   name)
+ *   a font, an outside file the      downloaded and kept: their names
+ *   settings keep :saved-first       change when their content does
+ *
+ *   an outside file kept             as an offline page
+ *   :fresh-first (a thumbnail
+ *   overwritten in place)
  *
  * Only the questions groundwork-access names the same for everyone
  * (list-reads-the-same-for-everyone) are kept, so a shared device never
@@ -139,7 +142,9 @@ self.addEventListener('fetch', event => {
   }
   // an outside file the 3D or the code asks for with CORS; an <img> (no-cors)
   // is the browser's own cache's: an opaque answer weighs megabytes in the quota
-  if (req.mode === 'cors' && isOutsideFile(url)) event.respondWith(savedOrFetched(event, 'outside', req));
+  const outside = req.mode === 'cors' && outsideFile(url);
+  if (outside && outside.way === 'fresh-first') event.respondWith(freshOrSaved(event, 'outside', new Request(url.href), () => fetch(req)));
+  else if (outside) event.respondWith(savedOrFetched(event, 'outside', req));
 });
 
 // ---------------------------------------------------------------------------
@@ -211,8 +216,8 @@ function isOfflinePage(url) {
   return PAGES.some(page => page.test(url.pathname));
 }
 
-function isOutsideFile(url) {
-  return CONFIG.outsideFiles.some(({ host, pathPrefixes }) =>
+function outsideFile(url) {
+  return CONFIG.outsideFiles.find(({ host, pathPrefixes }) =>
     url.host === host && pathPrefixes.some(prefix => url.pathname.startsWith(prefix)));
 }
 

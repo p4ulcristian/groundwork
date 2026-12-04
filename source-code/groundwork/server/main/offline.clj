@@ -28,7 +28,7 @@
      :offline {:pages         {:orders/page {:also-modules [:reports]}}   ; page name -> the modules it loads on demand
                :wait-ms       3000                                       ; the server's time to start answering
                :most-kept     {:pages 20 :code 400 :answers 400 :outside 600}
-               :outside-files [{:host \"cdn.example.com\" :path-prefixes [\"/models/\"]}]}   ; content-named, kept for good"
+               :outside-files [{:host \"cdn.example.com\" :path-prefixes [\"/models/\"] :way :saved-first}]}"
   (:require
    [clojure.java.io :as io]
    [clojure.string :as str]
@@ -54,9 +54,13 @@
    answers instead; :most-kept, how many entries each cache holds, the
    oldest dropped past it: :pages (page addresses), :code (the site's
    files), :answers (kept questions), :outside (outside files);
-   :outside-files, other sites' files kept for good once fetched, each a
-   :host and its :path-prefixes: only files whose name changes with their
-   content (a content-named store, a CDN), asked for with CORS."
+   :outside-files, other sites' files kept, each a :host, its
+   :path-prefixes and its :way: :saved-first, the saved copy whenever there
+   is one, only for files whose name changes with their content (a
+   content-named store); :fresh-first, as an offline page, for files
+   overwritten in place (a thumbnail). Only files asked for with CORS
+   (crossorigin on an <img>): an opaque answer can't be checked, and weighs
+   megabytes in the browser's quota."
   [:or [:= :none]
    [:map {:closed true}
     [:pages [:map-of :keyword [:map {:closed true} [:also-modules [:vector :keyword]]]]]
@@ -68,7 +72,8 @@
                  [:outside [:int {:min 1}]]]]
     [:outside-files [:vector [:map {:closed true}
                               [:host [:string {:min 1}]]
-                              [:path-prefixes [:vector {:min 1} [:re #"^/.*"]]]]]]]])
+                              [:path-prefixes [:vector {:min 1} [:re #"^/.*"]]]
+                              [:way [:enum :saved-first :fresh-first]]]]]]])
 
 (defn find-problems
   "What the settings' shape can't see: an offline page the app doesn't
@@ -163,7 +168,8 @@
                                                 (languages/list-catalog-files language-settings))
                   :kept                   (mapv #(subs (str %) 1)
                                                 (access/list-reads-the-same-for-everyone handlers {:tables tables :scope-kinds scope-kinds}))
-                  :outsideFiles           (mapv (fn [{:keys [host path-prefixes]}] {:host host :pathPrefixes path-prefixes}) outside-files)}]
+                  :outsideFiles           (mapv (fn [{:keys [host path-prefixes way]}] {:host host :pathPrefixes path-prefixes :way (name way)})
+                                                outside-files)}]
     (assoc config :build (subs (sha-256-hex (json/write-value-as-string config)) 0 16))))
 
 (def ^:private worker-template

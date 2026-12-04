@@ -30,14 +30,17 @@
                    :orders/page  {:also-modules []}}
    :wait-ms       3000
    :most-kept     {:pages 20 :code 400 :answers 400 :outside 600}
-   :outside-files [{:host "cdn.example.com" :path-prefixes ["/models/" "/textures/"]}]})
+   :outside-files [{:host "cdn.example.com" :path-prefixes ["/models/" "/textures/"] :way :saved-first}
+                   {:host "cdn.example.com" :path-prefixes ["/thumbnails/"] :way :fresh-first}]})
 
 (deftest the-settings
   (is (malli/validate offline/settings-shape :none) ":none: no page keeps a copy")
   (is (malli/validate offline/settings-shape offline-settings))
   (is (not (malli/validate offline/settings-shape (dissoc offline-settings :wait-ms))) "every key written out")
-  (is (not (malli/validate offline/settings-shape (assoc offline-settings :outside-files [{:host "cdn.example.com" :path-prefixes ["models/"]}])))
+  (is (not (malli/validate offline/settings-shape (assoc offline-settings :outside-files [{:host "cdn.example.com" :path-prefixes ["models/"] :way :saved-first}])))
       "a path prefix starts with /")
+  (is (not (malli/validate offline/settings-shape (assoc offline-settings :outside-files [{:host "cdn.example.com" :path-prefixes ["/m/"]}])))
+      "an outside file's way written out")
   (testing "a page or a module the app doesn't have, named"
     (is (= [":offline names the page :nosuch/page, which the app's :pages doesn't have"
             ":offline's :catalog/page names the module :viewer, which :browser-modules doesn't have"]
@@ -131,7 +134,9 @@
       (is (= [(offline/make-address-pattern "/catalog" ["/de" "/hu"])
               (offline/make-address-pattern "/shops/:shop-id/orders" ["/de" "/hu"])]
              (:pages config))))
-    (is (= {:host "cdn.example.com" :pathPrefixes ["/models/" "/textures/"]} (first (:outsideFiles config))))
+    (is (= [{:host "cdn.example.com" :pathPrefixes ["/models/" "/textures/"] :way "saved-first"}
+            {:host "cdn.example.com" :pathPrefixes ["/thumbnails/"] :way "fresh-first"}]
+           (:outsideFiles config)))
     (is (= [3000 "/groundwork/http" 8] ((juxt :waitMs :http :hashedNameMinHexDigits) config)))
     (testing "the build id: the same build, the same id; another, another"
       (is (re-matches #"[0-9a-f]{16}" (:build config)))
