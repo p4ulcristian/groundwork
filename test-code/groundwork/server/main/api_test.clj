@@ -389,7 +389,7 @@
     {:answer :page :status 404 :title "Not found" :description nil :head-html "" :body-html "<main>No such page</main>"}))
 
 (defn- make-app [user]
-  {:settings (make-settings user) :tables [shops orders shop-emails] :extensions [] :functions [] :views [] :changes [] :scope-kinds scope-kinds
+  {:settings (make-settings user) :tables [shops orders shop-emails] :extensions [] :functions [] :views [] :changes [] :scope-kinds scope-kinds :hidden-fields {}
    :routes app-routes
    :render-page render-page
    ;; Anna may upload order photos, Paul shop logos: the app says by the storage's name

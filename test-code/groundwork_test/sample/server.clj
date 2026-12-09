@@ -127,6 +127,7 @@
    :views                []
    :changes              []
    :scope-kinds          scope-kinds
+   :hidden-fields        {}
    :handlers             handlers
    :pages                pages
    :not-found-module     :main

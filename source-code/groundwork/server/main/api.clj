@@ -14,6 +14,7 @@
         :views                []                    ; groundwork-postgres's: the .sql files of its views, in order
         :changes              []                    ; groundwork-postgres's changes
         :scope-kinds          scope-kinds           ; groundwork-access's
+        :hidden-fields        {:customer/phone :customers/read}   ; groundwork-access's: a field, the action it needs to be seen; {} for none
         :handlers             handlers              ; bridge's table, each with :action, where it acts (:record or :scope), shapes and :daily-caps
         :pages                {:orders/page    {:address \"/orders/:order-id\" :title \"Order\" :module :main   ; the module the page starts with
                                                 :frame-ancestors :own-site}                              ; who may frame it
@@ -602,6 +603,7 @@
                (map #(assoc % :live-updates [:silent "no screen shows sessions"]) [access/sessions-table])
                (map #(assoc % :live-updates [:silent "groundwork-access's list-tokens reads it off a message's transaction: no screen's notes name it"]) [access/tokens-table])
                (map #(assoc % :live-updates [:silent "no screen shows which person an outside issuer's subject is"]) [access/outside-subjects-table])
+               (map #(assoc % :live-updates [:silent "a device waiting to be signed in asks again by itself"]) [access/device-sign-ins-table])
                (map #(assoc % :live-updates :tell) access/access-tables)
                (map #(assoc % :live-updates [:silent "no screen shows background jobs"]) background-jobs/background-jobs-tables)
                (for [[_ {:keys [storage]}] (sort-by key (get-in settings [:file-storage :storages]))]
@@ -758,13 +760,13 @@
   [handlers given]
   (update-vals handlers #(update % :steps (fn [steps] (into [(make-give-step given)] steps)))))
 
-(defn- make-ready-handlers [pool counting-pool {:keys [handlers tables scope-kinds settings] :as app} given find-session-step]
+(defn- make-ready-handlers [pool counting-pool {:keys [handlers tables scope-kinds hidden-fields settings] :as app} given find-session-step]
   (-> handlers
       (put-given-into-handlers given)
       (daily-caps/put-daily-caps-into-handlers counting-pool (get-in settings [:bridge :client-address-header]))
       (run-once/put-run-once-into-handlers scope-kinds (get-in settings [:run-once :keep-keys-ms]))
       (access/put-access-into-handlers {:pool pool :tables tables :scope-kinds scope-kinds
-                                         :find-session-step find-session-step})
+                                         :find-session-step find-session-step :hidden-fields hidden-fields})
       (add-my-actions-handler pool app find-session-step)
       (live-updates/put-table-notes-into-handlers)))
 
