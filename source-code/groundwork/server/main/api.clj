@@ -593,7 +593,7 @@
    one-time keys (groundwork.run_once_keys) and daily caps' counts
    (groundwork.daily_cap_counts), put with the app's. None knows of
    groundwork-live-updates; their live updates are said here: the sessions, the
-   tokens, the outside issuers' subjects, the background jobs, the files, the emails, the keys and the
+   tokens, the grants, the outside issuers' subjects, the background jobs, the files, the emails, the keys and the
    counts silent; groundwork-access's access tables tell, so a screen's
    :groundwork-access/my-actions is asked again when a membership or a role
    changes."
@@ -602,6 +602,8 @@
                 (assoc daily-caps/daily-cap-counts-table :live-updates [:silent "no screen shows the daily caps' counts"])]
                (map #(assoc % :live-updates [:silent "no screen shows sessions"]) [access/sessions-table])
                (map #(assoc % :live-updates [:silent "groundwork-access's list-tokens reads it off a message's transaction: no screen's notes name it"]) [access/tokens-table])
+               (map #(assoc % :live-updates [:silent "groundwork-access's grants: a session takes one by its link; no screen's notes name them"])
+                    [access/grants-table access/session-grants-table])
                (map #(assoc % :live-updates [:silent "no screen shows which person an outside issuer's subject is"]) [access/outside-subjects-table])
                (map #(assoc % :live-updates [:silent "a device waiting to be signed in asks again by itself"]) [access/device-sign-ins-table])
                (map #(assoc % :live-updates :tell) access/access-tables)

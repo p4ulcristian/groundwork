@@ -285,7 +285,7 @@
    :provider-extensions []
    :access          {:cookie-name "groundwork_session" :session-days 1 :visitor-session-days 1 :renew-after-minutes 60
                        :allowed-origin "http://app.test" :secure-cookie? false
-                       :token-lead "app_" :token-shown-characters 10 :token-longest-days 30
+                       :token-lead "app_" :token-shown-characters 10 :token-longest-days 30 :grant-longest-days 30
                        ;; a stand-in issuer, never reached: the tests' outside tokens fail before their keys are fetched
                        :outside-issuers [{:name :stand-in :issuer "http://127.0.0.1:1" :keys-at [:jwks "http://127.0.0.1:1/jwks"]
                                           :audience "http://app.test/app/call" :algorithms #{"RS256"} :subject-claim "sub"

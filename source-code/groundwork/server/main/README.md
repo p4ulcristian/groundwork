@@ -233,7 +233,7 @@ actor `:groundwork-daily-caps`, deletes the days before today:
                   :metric-buckets {:answer-seconds [0.005 0.01 0.025 0.05 0.1 0.25 0.5 1 2.5 5 10]}}
 :access        {:cookie-name "app_session" :session-days 30 :visitor-session-days 7   ; groundwork-access's
                   :renew-after-minutes 60 :allowed-origin "https://shop.example" :secure-cookie? true
-                  :token-lead "shop_" :token-shown-characters 11 :token-longest-days 365
+                  :token-lead "shop_" :token-shown-characters 11 :token-longest-days 365 :grant-longest-days 30
                   :outside-issuers []}                                   ; or WorkOS AuthKit's, for /mcp
 :live-updates        {:store     {:gather-changes-ms 50 :keep-unwatched-answers-ms 300000
                               :ask-again-at-most-every-ms 2000}           ; a question asked again at most once in it

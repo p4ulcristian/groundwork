@@ -105,7 +105,7 @@
    :provider-extensions []
    :access          {:cookie-name "e2e_session" :session-days 1 :visitor-session-days 1 :renew-after-minutes 60
                        :allowed-origin (str "http://127.0.0.1:" server-port) :secure-cookie? false
-                       :token-lead "e2e_" :token-shown-characters 10 :token-longest-days 30
+                       :token-lead "e2e_" :token-shown-characters 10 :token-longest-days 30 :grant-longest-days 30
                        :outside-issuers []}
    :visitors          {:path "/groundwork/visitor" :rate-limit {:max 10 :per-ms 60000}}
    :my-actions        {:rate-limit nil}
