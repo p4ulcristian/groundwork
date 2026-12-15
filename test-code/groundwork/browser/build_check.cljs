@@ -40,5 +40,7 @@
                     :query-shapes-of-pages {:orders/page nil
                                             :admin/page  [:map [:tab {:optional true} :keyword]]}
                     :placeholder        (fn [_ status] [:p "Loading… " (name status)])
+                    :shortcuts          [{:id :orders/search :keys "Mod+K" :event [:orders/search] :hold nil
+                                          :where :everywhere :group :shortcuts/general :text :shortcuts/search}]
                     :exact-decimals     groundwork-shaped-json.big/big})
   (screens/mount-root! "app" root))
