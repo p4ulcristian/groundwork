@@ -24,16 +24,21 @@
                                                 :files-folder       folder
                                                 :cache-folder       ".shadow-cljs"
                                                 :compile-threads    4
-                                                :output-feature-set :es2020
+                                                :browsers {:boot {:chrome 80 :safari 14 :ios-safari 14 :firefox 78} :full {:chrome 109 :safari 16 :ios-safari 16 :firefox 121}}
                                                 :resolve            {}
                                                 :closure-defines    {}
                                                 :warnings-as-errors #{}
                                                 :silenced-warnings  #{}
-                                                :css                nil
-                                                :lightningcss-download-timeout-ms 60000
+                                                :rewrite-css?                false
+                                                :download-timeout-ms 60000
+                                                :on-undefined-custom-property :fail
+                                                :custom-properties-set-elsewhere #{}
                                                 :source-maps?       false
                                                 :gzip-level         9
-                                                :package-installer  :npm}))
+                                                :package-installer  :npm
+                                                :scripts-beside-the-build []
+                                                :browser-api-baseline nil
+                                                :strip-script       nil}))
     (let [js-files  (into {} (map (juxt :module-id :output-name)) (edn/read-string (slurp (io/file folder "js" "manifest.edn"))))
           css-files (into {} (map (juxt :module-id :output-name)) (edn/read-string (slurp (io/file folder "css" "manifest.edn"))))]
       (is (= #{:main :admin} (set (keys js-files))) "two modules")

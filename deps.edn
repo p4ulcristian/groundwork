@@ -113,7 +113,7 @@
 
   ;; the browser build: browser-build, its own library, github.com/p4ulcristian/groundwork-browser-build
   ;; (it brings shadow-cljs): a build is its :modules, one the root (:depends-on #{}), each
-  ;; naming its :start; :css (its :targets; the lightningcss program is browser-build's pin).
+  ;; naming its :start; :browsers, its two levels (:boot it starts on, :full it fully works in).
   ;; Only to build, never in production: the whole library is in these aliases (the
   ;; alias's coordinate replaces the page half of :deps). Development: add :browser-build
   ;; to the REPL or the dev start (its watch options are the :browser-build {:watch …} settings).
