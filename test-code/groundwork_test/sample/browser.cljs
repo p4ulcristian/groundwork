@@ -104,7 +104,7 @@
                              :on-line-change        [::line-changed]
                              :query-shapes-of-pages {:orders/page nil :reports/page nil}
                              :placeholder           (fn [_page status] [:p#module-loading (str status)])
-                             :shortcuts             []
+                             :controls              {:shortcuts [] :navigation {:keyboard? false :gamepad? false} :gamepad nil}
                              :exact-decimals        nil})]
     ;; the end-to-end test's error boundary: an error it caught, reported as :render
     (set! (.-sampleReportRenderError js/window)

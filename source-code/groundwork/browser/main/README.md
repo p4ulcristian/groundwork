@@ -17,7 +17,7 @@ told the store as this browser's own change, groundwork-live-updates's
 `hear-own-changed-table!`, so what read it is asked again at once, past
 `:ask-again-at-most-every-ms`), the page's `:retry-writes`, the pages, the app's `:questions-of-pages`,
 `:on-answer-failed`, `:on-signed-out` (with `:groundwork-access/signed-out` as groundwork-screens's
-`:signed-out-reason`, both nil when the app's is), `:on-move`, `:query-shapes-of-pages`, `:placeholder` and `:shortcuts` (with the browser's platform), the page's
+`:signed-out-reason`, both nil when the app's is), `:on-move`, `:query-shapes-of-pages` and `:placeholder`, the page's
 languages and language, browser-build's `load-module!` with each module's stylesheets, and `[:groundwork-access/my-actions {}]` as its
 `:actions-question`), which follows the address bar. The app draws its root
 with groundwork-screens's `mount-root!` into the shell's `#app`. Once for the
@@ -57,7 +57,9 @@ of the visitor's id).
                            :on-line-change     nil              ; or an event, given {:line :open}, :broken or :back
                            :query-shapes-of-pages {:orders/page nil}   ; every page's: a malli map reads its query, nil text
                            :placeholder        nil              ; or (fn [page status]) while a page's :module loads
-                           :shortcuts          []               ; groundwork-screens's keyboard shortcuts, every one declared here
+                           :controls           {:shortcuts  []   ; groundwork-controls's: keyboard and pad shortcuts, declared here
+                                                :navigation {:keyboard? true :gamepad? true}
+                                                :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}
                            :exact-decimals     groundwork-shaped-json.big/big}))  ; or nil: a decimal stays its text
 (screens/mount-root! "app" root)                                 ; again after a save; root draws [screens/show-page draw-page]
 ```

@@ -29,7 +29,9 @@
 ;; groundwork-logs.api only. So is groundwork-screens, the browser's screens over groundwork-live-updates's
 ;; question store, in re-frame (github.com/p4ulcristian/groundwork-screens): any browser
 ;; library may use it, through groundwork-screens.api only; re-frame.core beside it, for
-;; its events and subscriptions. So is groundwork-languages, which language a request, a
+;; its events and subscriptions. So is groundwork-controls, the keyboard and gamepads
+;; (github.com/p4ulcristian/groundwork-controls): any browser library may use it, through
+;; groundwork-controls.api only. So is groundwork-languages, which language a request, a
 ;; page and an address are in (github.com/p4ulcristian/groundwork-languages): any library
 ;; on either side may use it, through groundwork-languages.api only. So are groundwork-file-storage, the
 ;; app's files (github.com/p4ulcristian/groundwork-file-storage), and groundwork-email, its email

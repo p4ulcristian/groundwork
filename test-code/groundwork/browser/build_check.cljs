@@ -40,7 +40,10 @@
                     :query-shapes-of-pages {:orders/page nil
                                             :admin/page  [:map [:tab {:optional true} :keyword]]}
                     :placeholder        (fn [_ status] [:p "Loading… " (name status)])
-                    :shortcuts          [{:id :orders/search :keys "Mod+K" :event [:orders/search] :hold nil
-                                          :where :everywhere :group :shortcuts/general :text :shortcuts/search}]
+                    :controls           {:shortcuts  [{:id :orders/search :keys {:keyboard "Mod+K" :gamepad :north}
+                                                         :event [:orders/search] :hold nil
+                                                         :where :everywhere :group :shortcuts/general :text :shortcuts/search}]
+                                         :navigation {:keyboard? true :gamepad? true}
+                                         :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}
                     :exact-decimals     groundwork-shaped-json.big/big})
   (screens/mount-root! "app" root))

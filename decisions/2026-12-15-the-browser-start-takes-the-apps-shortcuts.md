@@ -1,5 +1,7 @@
 # The browser start takes the app's keyboard shortcuts
 
+> Replaced by [The browser start takes the app's controls](2026-12-15-the-browser-start-takes-the-apps-controls.md) (v8.6.0).
+
 > The user's decision, 2026-12-15 (Iron Rainbow #2629). Since v8.5.0, with groundwork-screens v0.10.2.
 
 **Decision:** `start-app!` takes a required `:shortcuts` option, every keyboard shortcut the app has (groundwork-screens's shortcut-shape; `[]` for none), and dispatches `:groundwork-screens/start-keys` after the other four starts, with the browser's platform (`groundwork-screens.api/find-platform`).

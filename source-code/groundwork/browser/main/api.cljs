@@ -17,8 +17,12 @@
                                 :query-shapes-of-pages {:orders/page nil   ; every page's, groundwork-screens's: a malli map, or nil for text
                                                         :about/page  nil}
                                 :placeholder        nil                    ; or (fn [page status]) while a page's :module loads
-                                :shortcuts          [{:id :orders/search :keys \"Mod+K\" :event [:orders/search] :hold nil   ; [] for none
-                                                      :where :orders :group :shortcuts/general :text :shortcuts/search}]
+                                :controls           {:shortcuts  [{:id    :orders/search   ; groundwork-controls's, [] for none
+                                                                   :keys  {:keyboard \"Mod+K\" :gamepad :north}
+                                                                   :event [:orders/search] :hold nil
+                                                                   :where :orders :group :shortcuts/general :text :shortcuts/search}]
+                                                     :navigation {:keyboard? true :gamepad? true}   ; arrows, d-pad move the focus
+                                                     :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}   ; or nil
                                 :exact-decimals     groundwork-shaped-json.big/big}))        ; or nil: a decimal stays its text
      (screens/mount-root! \"app\" root)   ; the shell's element is #app; again after a save
      ;; root draws [screens/show-page draw-page] where the page goes
@@ -47,8 +51,7 @@
    :on-line-change dispatched with {:line :open} when it first opens,
    {:line :broken} once per break, {:line :back} when it opens again: an
    offline banner's status); then starts
-   groundwork-screens, re-frame over the store (dispatch-sync its five starts, :groundwork-screens/start-answers first), with
-   the app's :shortcuts and the browser's platform for its keys,
+   groundwork-screens, re-frame over the store (dispatch-sync its four starts, :groundwork-screens/start-answers first), with
    the store, the app's :query-shapes-of-pages and :placeholder, the
    page's languages and language, browser-build's load-module! with each
    module's stylesheet bundle from the page, the write's send function (the
@@ -112,7 +115,8 @@
    [groundwork-steps.api :as steps]
    [malli.core :as malli]
    [malli.error :as malli-error]
-   [groundwork-screens.api :as screens] ; registers groundwork-screens's events and subscriptions, which the start dispatches; find-platform
+   [groundwork-screens.api :as screens] ; registers groundwork-screens's events and subscriptions, which the start dispatches; find-page
+   [groundwork-controls.api :as controls] ; registers groundwork-controls's, which the start dispatches; find-platform
    [re-frame.core :as rf]
    [groundwork-browser-build.api :as browser-build]
    [groundwork-shaped-json.api :as shaped-json]))
@@ -336,13 +340,16 @@
    when it first opens, {:line :broken} once per break (bridge's
    :on-break), {:line :back} when it opens again after one; or nil for
    none.
-   :shortcuts: groundwork-screens's, every keyboard shortcut (its shortcut-shape),
-   [] for none: one listener dispatches them, and a sheet of the page's
-   shortcuts reads them ([:groundwork-screens/keys-of-page]).
+   :controls: groundwork-controls's start settings the app gives,
+   {:shortcuts :navigation :gamepad} (its settings-shape): every shortcut
+   for the keyboard and pads ([] for none), whether the arrows and the
+   pad move the focus, the pad's timing (nil for no pads). groundwork adds
+   the browser's :platform and :find-page-name, groundwork-screens's page
+   shown, and starts it after groundwork-screens.
    :exact-decimals: the browser's groundwork-shaped-json setting the page can't carry, a
    function: groundwork-shaped-json.big/big (big.js, in the app's package.json), or nil to
    keep a decimal as its text.
-   groundwork-screens checks its four again, closer, at its start."
+   groundwork-screens and groundwork-controls check theirs again, closer, at their starts."
   [:map {:closed true}
    [:shapes-by-name [:map-of :keyword [:map {:closed true}
                                        [:params-shape :any]
@@ -356,7 +363,10 @@
    [:on-line-change [:maybe vector?]]
    [:query-shapes-of-pages [:map-of :qualified-keyword :any]]
    [:placeholder [:maybe fn?]]
-   [:shortcuts [:vector map?]]
+   [:controls [:map {:closed true}
+               [:shortcuts [:vector map?]]
+               [:navigation map?]
+               [:gamepad [:maybe map?]]]]
    [:exact-decimals [:maybe map?]]])
 
 (defn- check-start-options [options]
@@ -415,7 +425,7 @@
    sender report-browser-error! takes it for."
   [options]
   (let [{:keys [shapes-by-name sse-handlers questions-of-pages on-answer-failed on-signed-out on-move on-line-change
-                exact-decimals query-shapes-of-pages placeholder shortcuts]}
+                exact-decimals query-shapes-of-pages placeholder controls]}
         (check-start-options options)
         {:keys [addresses pages sse-reconnect-after-ms languages language module-stylesheets] store-settings :live-updates :as settings}
         (read-settings-from-page)
@@ -463,8 +473,9 @@
                                                         :on-move               on-move
                                                         :load-module!          #(browser-build/load-module! module-stylesheets %)
                                                         :placeholder           placeholder}])
-    (rf/dispatch-sync [:groundwork-screens/start-keys {:shortcuts shortcuts
-                                                       :platform  (screens/find-platform)}])
+    (rf/dispatch-sync [:groundwork-controls/start (assoc controls
+                                                         :platform       (controls/find-platform)
+                                                         :find-page-name (fn [db] (:name (screens/find-page db))))])
     {:settings settings :shaper shaper :store store :sse-line sse-line
      :groundwork.browser.main/send-error! send-error!}))
 

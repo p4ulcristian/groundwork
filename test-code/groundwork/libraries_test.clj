@@ -98,9 +98,12 @@
            :when    (and (str/starts-with? (str required) "groundwork-screens.") (not= 'groundwork-screens.api required))]
        (str (second ns-form) " requires " required ": only groundwork-screens's api, groundwork-screens.api"))
      (for [required (list-required-namespaces ns-form)
-           :when    (and (or (str/starts-with? (str required) "groundwork-screens.") (str/starts-with? (str required) "re-frame."))
+           :when    (and (str/starts-with? (str required) "groundwork-controls.") (not= 'groundwork-controls.api required))]
+       (str (second ns-form) " requires " required ": only groundwork-controls's api, groundwork-controls.api"))
+     (for [required (list-required-namespaces ns-form)
+           :when    (and (some #(str/starts-with? (str required) %) ["groundwork-screens." "groundwork-controls." "re-frame."])
                          (= :server side))]
-       (str (second ns-form) " requires " required ": groundwork-screens and re-frame are the browser's"))
+       (str (second ns-form) " requires " required ": groundwork-screens, groundwork-controls and re-frame are the browser's"))
      (for [required (list-required-namespaces ns-form)
            :when    (and (= 'groundwork-browser-build.api required) (= :server side))]
        (str (second ns-form) " requires " required ": the server loads browser-build's build only when it watches (requiring-resolve); its page half is groundwork-browser-build.page"))
