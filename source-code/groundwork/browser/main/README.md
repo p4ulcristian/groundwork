@@ -58,7 +58,10 @@ of the visitor's id).
                            :query-shapes-of-pages {:orders/page nil}   ; every page's: a malli map reads its query, nil text
                            :placeholder        nil              ; or (fn [page status]) while a page's :module loads
                            :controls           {:shortcuts  []   ; groundwork-controls's: keyboard and pad shortcuts, declared here
-                                                :navigation {:keyboard? true :gamepad? true}
+                                                :navigation {:up {:keyboard ["ArrowUp"] :gamepad [:up]} :down {:keyboard ["ArrowDown"] :gamepad [:down]}
+                                                      :left {:keyboard ["ArrowLeft"] :gamepad [:left]} :right {:keyboard ["ArrowRight"] :gamepad [:right]}
+                                                      :next {:keyboard ["Tab"] :gamepad []} :previous {:keyboard ["Shift+Tab"] :gamepad []}
+                                                      :press {:keyboard ["Enter" "Space"] :gamepad [:south]} :back {:keyboard ["Escape"] :gamepad [:east]}}
                                                 :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}
                            :exact-decimals     groundwork-shaped-json.big/big}))  ; or nil: a decimal stays its text
 (screens/mount-root! "app" root)                                 ; again after a save; root draws [screens/show-page draw-page]

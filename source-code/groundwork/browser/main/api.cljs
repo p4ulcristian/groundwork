@@ -18,10 +18,13 @@
                                                         :about/page  nil}
                                 :placeholder        nil                    ; or (fn [page status]) while a page's :module loads
                                 :controls           {:shortcuts  [{:id    :orders/search   ; groundwork-controls's, [] for none
-                                                                   :keys  {:keyboard \"Mod+K\" :gamepad :north}
+                                                                   :keys  {:keyboard [\"Mod+K\"] :gamepad [:north]}
                                                                    :event [:orders/search] :hold nil
                                                                    :where :orders :group :shortcuts/general :text :shortcuts/search}]
-                                                     :navigation {:keyboard? true :gamepad? true}   ; arrows, d-pad move the focus
+                                                     :navigation {:up {:keyboard [\"ArrowUp\"] :gamepad [:up]} :down {:keyboard [\"ArrowDown\"] :gamepad [:down]}
+                                                                  :left {:keyboard [\"ArrowLeft\"] :gamepad [:left]} :right {:keyboard [\"ArrowRight\"] :gamepad [:right]}
+                                                                  :next {:keyboard [\"Tab\"] :gamepad []} :previous {:keyboard [\"Shift+Tab\"] :gamepad []}
+                                                                  :press {:keyboard [\"Enter\" \"Space\"] :gamepad [:south]} :back {:keyboard [\"Escape\"] :gamepad [:east]}}
                                                      :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}   ; or nil
                                 :exact-decimals     groundwork-shaped-json.big/big}))        ; or nil: a decimal stays its text
      (screens/mount-root! \"app\" root)   ; the shell's element is #app; again after a save
