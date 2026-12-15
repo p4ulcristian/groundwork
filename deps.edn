@@ -64,7 +64,7 @@
   ;; the arrows, d-pad and left stick moving the focus by position; the browser's side only,
   ;; its own library, github.com/p4ulcristian/groundwork-controls; handed the page shown
   ;; (groundwork-screens's find-page)
-  io.github.p4ulcristian/groundwork-controls    {:git/tag "v0.1.7" :git/sha "b574e43"}
+  io.github.p4ulcristian/groundwork-controls    {:git/tag "v0.1.8" :git/sha "457a5fd"}
   ;; groundwork-languages: which language a request, a page and an address are in; both
   ;; sides, its own library, github.com/p4ulcristian/groundwork-languages (groundwork-screens brings
   ;; it to the browser too)
