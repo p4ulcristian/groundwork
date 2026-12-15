@@ -105,7 +105,7 @@
                              :query-shapes-of-pages {:orders/page nil :reports/page nil}
                              :placeholder           (fn [_page status] [:p#module-loading (str status)])
                              :controls              {:shortcuts [] :navigation {:up {:keyboard [] :gamepad []} :down {:keyboard [] :gamepad []} :left {:keyboard [] :gamepad []} :right {:keyboard [] :gamepad []}
-                                                                  :next {:keyboard [] :gamepad []} :previous {:keyboard [] :gamepad []} :press {:keyboard [] :gamepad []} :back {:keyboard [] :gamepad []}} :gamepad nil}
+                                                                  :next {:keyboard [] :gamepad []} :previous {:keyboard [] :gamepad []} :press {:keyboard [] :gamepad []} :back {:keyboard [] :gamepad []}} :gamepad nil :zones nil}
                              :exact-decimals        nil})]
     ;; the end-to-end test's error boundary: an error it caught, reported as :render
     (set! (.-sampleReportRenderError js/window)

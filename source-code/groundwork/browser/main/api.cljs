@@ -25,7 +25,8 @@
                                                                   :left {:keyboard [\"ArrowLeft\"] :gamepad [:left]} :right {:keyboard [\"ArrowRight\"] :gamepad [:right]}
                                                                   :next {:keyboard [\"Tab\"] :gamepad []} :previous {:keyboard [\"Shift+Tab\"] :gamepad []}
                                                                   :press {:keyboard [\"Enter\" \"Space\"] :gamepad [:south]} :back {:keyboard [\"Escape\"] :gamepad [:east]}}
-                                                     :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}   ; or nil
+                                                     :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}   ; or nil
+                                                     :zones      \"aside, nav, [data-controls-zone]\"}   ; or nil
                                 :exact-decimals     groundwork-shaped-json.big/big}))        ; or nil: a decimal stays its text
      (screens/mount-root! \"app\" root)   ; the shell's element is #app; again after a save
      ;; root draws [screens/show-page draw-page] where the page goes
@@ -344,9 +345,10 @@
    :on-break), {:line :back} when it opens again after one; or nil for
    none.
    :controls: groundwork-controls's start settings the app gives,
-   {:shortcuts :navigation :gamepad} (its settings-shape): every shortcut
+   {:shortcuts :navigation :gamepad :zones} (its settings-shape): every shortcut
    for the keyboard and pads ([] for none), whether the arrows and the
-   pad move the focus, the pad's timing (nil for no pads). groundwork adds
+   pad move the focus, the pad's timing (nil for no pads), the zones' selector
+   (nil for none). groundwork adds
    the browser's :platform and :find-page-name, groundwork-screens's page
    shown, and starts it after groundwork-screens.
    :exact-decimals: the browser's groundwork-shaped-json setting the page can't carry, a
@@ -369,7 +371,8 @@
    [:controls [:map {:closed true}
                [:shortcuts [:vector map?]]
                [:navigation map?]
-               [:gamepad [:maybe map?]]]]
+               [:gamepad [:maybe map?]]
+               [:zones [:maybe :string]]]]
    [:exact-decimals [:maybe map?]]])
 
 (defn- check-start-options [options]

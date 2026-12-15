@@ -47,6 +47,7 @@
                                                       :left {:keyboard ["ArrowLeft"] :gamepad [:left]} :right {:keyboard ["ArrowRight"] :gamepad [:right]}
                                                       :next {:keyboard ["Tab"] :gamepad []} :previous {:keyboard ["Shift+Tab"] :gamepad []}
                                                       :press {:keyboard ["Enter" "Space"] :gamepad [:south]} :back {:keyboard ["Escape"] :gamepad [:east]}}
-                                         :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}}
+                                         :gamepad    {:deadzone 0.5 :first-repeat-ms 380 :repeat-ms 140}
+                                         :zones      "aside, nav, [data-controls-zone]"}
                     :exact-decimals     groundwork-shaped-json.big/big})
   (screens/mount-root! "app" root))
