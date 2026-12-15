@@ -486,7 +486,7 @@
              :body    (make-page-html shaper settings (get files-of-modules (if page (:module page) not-found-module))
                                       (assoc browser-settings
                                              :language language
-                                             :offline-scope (offline/find-offline-scope (:offline settings) page address-language
+                                             :offline-scope (offline/find-offline-scope (offline/settings-in-use settings) page address-language
                                                                                         (:languages settings)))
                                       language (languages/make-alternate-links (:languages settings) origin path)
                                       rendered nonce)}))))))

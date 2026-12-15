@@ -1096,9 +1096,10 @@
 (defn- make-offline-worker-text
   "The offline copy's worker (groundwork.server.main.offline), made from the
    running build's files and the ready handlers, once, after the watch's
-   first compile; the removing worker for :offline :none."
+   first compile; the removing worker for :offline :none, and while the
+   browser build is watched (offline/settings-in-use)."
   [{:keys [settings pages tables scope-kinds]} handlers]
-  (let [offline-settings (:offline settings)]
+  (let [offline-settings (offline/settings-in-use settings)]
     (offline/make-worker-text
      (when (map? offline-settings)
        (offline/make-worker-config offline-settings

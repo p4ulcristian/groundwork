@@ -172,3 +172,12 @@
     (is (= "/" (get headers "service-worker-allowed")) "it may control any scope on the site")
     (is (= "no-cache" (get headers "cache-control")))
     (is (str/starts-with? (get headers "content-type") "text/javascript"))))
+
+(deftest no-offline-copy-while-the-browser-build-watches
+  (testing "a release build keeps the copy its settings say"
+    (is (= {:pages {}} (offline/settings-in-use {:browser-build :built :offline {:pages {}}}))))
+  (testing "a watched build: off, whatever :offline says, so pages register no worker and the address removes any"
+    (is (= :none (offline/settings-in-use {:browser-build {:watch {}} :offline {:pages {}}})))
+    (is (nil? (offline/find-offline-scope (offline/settings-in-use {:browser-build {:watch {}} :offline {:pages {:orders/page {}}}})
+                                          {:name :orders/page :address "/orders"} nil nil)))
+    (is (= offline/removing-worker (offline/make-worker-text nil)))))

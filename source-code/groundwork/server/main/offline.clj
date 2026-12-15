@@ -120,6 +120,16 @@
                  (when-not (str/blank? prefix) prefix)))
              (languages/list-live-languages language-settings))))
 
+(defn settings-in-use
+  "The :offline settings that apply: :none while the browser build is
+   watched (development, {:watch …}), else the settings as they are. A
+   development build's files keep their names across compiles, and the
+   worker answers a slow server (one compiling) from its saved copy: a
+   page would run the code from before the last compile
+   (decisions/2026-12-15-no-offline-copy-while-the-browser-build-watches.md)."
+  [settings]
+  (if (= :built (:browser-build settings)) (:offline settings) :none))
+
 (defn find-offline-scope
   "The scope the worker is registered with on this page: the address's
    language prefix and its fixed part, or nil for a page that keeps no copy."
