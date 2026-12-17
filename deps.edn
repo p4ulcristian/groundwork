@@ -5,12 +5,12 @@
 {:paths ["source-code"]
 
  :deps
- {org.clojure/clojure               {:mvn/version "1.12.6"}
+ {org.clojure/clojure               {:mvn/version "1.12.8"}
   ;; groundwork-shaped-json: its own library, github.com/p4ulcristian/groundwork-shaped-json; main makes the app's
   ;; one shaper from the :shaped-json settings and passes it to every library
   io.github.p4ulcristian/groundwork-shaped-json       {:git/tag "v0.2.2" :git/sha "1c0fcf9"}
   ;; the settings and the browser start's options, checked by their shapes
-  metosin/malli                     {:mvn/version "0.20.3"}
+  metosin/malli                     {:mvn/version "0.20.4"}
   ;; the page shell's text in HTML (its title, its attributes) and its settings as a JSON
   ;; string in their script element, by OWASP's encoders; the server's only, no dependencies
   org.owasp.encoder/encoder         {:mvn/version "1.6.0"}
@@ -34,7 +34,7 @@
   ;; refusal, the reasons every answer may carry), which groundwork-bridge, groundwork-access,
   ;; groundwork-live-updates and groundwork-screens share instead of requiring each other;
   ;; both sides, its own library, github.com/p4ulcristian/groundwork-steps
-  io.github.p4ulcristian/groundwork-steps    {:git/tag "v0.1.1" :git/sha "4a48036"}
+  io.github.p4ulcristian/groundwork-steps    {:git/tag "v0.2.0" :git/sha "64854756a6d22c14675d0604a5dec52a8bdaaa4a"}
   ;; bridge: named messages over http, sse and ws, the lines, the rate limits, the server and
   ;; its routes; it runs a handler's groundwork-steps; both sides, its own library,
   ;; github.com/p4ulcristian/groundwork-bridge (it brings Jetty 12 through rj9a and reitit-ring,
@@ -47,7 +47,7 @@
   ;; test.check and nimbus-jose-jwt); its steps are groundwork-steps's, its leak test is
   ;; handed a runner (make-leak-test-answerer: groundwork-bridge's answer-message), and its
   ;; run-as-asker-of-request! hands f the asker it found, which the page shell runs render-page in
-  io.github.p4ulcristian/groundwork-access    {:git/tag "v0.9.2" :git/sha "9a78259"}
+  io.github.p4ulcristian/groundwork-access    {:git/tag "v0.10.0" :git/sha "d07f8068e617f0f0d4d9e2db42382fd5f4b34688"}
   ;; groundwork-live-updates: a change to a table rings every open screen, which asks again,
   ;; calmly (on a page someone sees, at most once a window; a writer's own change at once);
   ;; both sides, its own library, github.com/p4ulcristian/groundwork-live-updates; it is
