@@ -95,14 +95,26 @@
    [:stack [:maybe :string]]
    [:url :string]])
 
+(def ^:private user-agent-length
+  "The most of the request's User-Agent header a browser error keeps."
+  400)
+
+(defn- user-agent-of
+  "The request's User-Agent header, cut to user-agent-length; nil when none."
+  [request]
+  (when-let [ua (get-in request [:headers "user-agent"])]
+    (subs ua 0 (min user-agent-length (count ua)))))
+
 (def ^:private write-browser-error
   {:name  :groundwork/write-browser-error
-   :enter (fn [{:groundwork-steps/keys [log message-data] :as context}]
-            (log :error :browser/error {:browser/kind    (:kind message-data)
-                                        :browser/version (:version message-data)
-                                        :browser/message (:message message-data)
-                                        :browser/stack   (:stack message-data)
-                                        :browser/url     (:url message-data)})
+   :enter (fn [{:groundwork-steps/keys [log message-data request] :as context}]
+            (log :error :browser/error (cond-> {:browser/kind    (:kind message-data)
+                                                :browser/version (:version message-data)
+                                                :browser/message (:message message-data)
+                                                :browser/stack   (:stack message-data)
+                                                :browser/url     (:url message-data)}
+                                         ;; the device, system and browser it broke on, for a monitor to tell them apart
+                                         (user-agent-of request) (assoc :browser/ua (user-agent-of request))))
             (steps/add-answer-to-context context true))})
 
 (def browser-error-refusals

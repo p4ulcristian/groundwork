@@ -1358,7 +1358,8 @@
                                 {"browser/kind"    "render"         "browser/version" "test-1"
                                  "browser/message" "x is undefined" "browser/stack" "at start (main.js:1)"
                                  "browser/url"     "http://app.test/orders/42"}]
-                               [(get kept "level") (get kept "event") (get-in kept ["context" "person-id"]) (get kept "data")])))
+                               [(get kept "level") (get kept "event") (get-in kept ["context" "person-id"]) (dissoc (get kept "data") "browser/ua")]))
+                        (is (string? (get-in kept ["data" "browser/ua"])) "with the request's User-Agent: the device it broke on"))
                       (testing "its rate limit, from the :errors settings: two a minute per asker"
                         (is (= [200 "{\"groundwork/browser-error\":true}"] (send-error)))
                         (let [[status body] (send-error)]
