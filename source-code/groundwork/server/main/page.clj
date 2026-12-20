@@ -229,16 +229,20 @@
   "The inline script :fetched-with-progress writes before the shell's
    stylesheet links: how each stylesheet link's load went, by href as
    written, on window.groundworkStylesheets ({'/css/base.css': 'load',
-   '/css/app.css': 'error'}), for the loader. The events don't bubble; a
-   capturing listener on window sees them."
+   '/css/app.css': 'error'}), for the loader. The events don't bubble, and
+   an element's load event never reaches window (the HTML standard stops
+   a load event's path at the document), so a capturing listener on the
+   document hears them. On window it heard only errors, and the loader
+   waited for the whole page's load (every tracker and image) before the
+   code ran (Iron Rainbow, 2026-12-20: 0.7 s on every first load)."
   (str "(function () {\n"
        "  var seen = window.groundworkStylesheets = {};\n"
        "  function note(e) {\n"
        "    var t = e.target;\n"
        "    if (t && t.tagName === 'LINK' && t.rel === 'stylesheet') seen[t.getAttribute('href')] = e.type;\n"
        "  }\n"
-       "  window.addEventListener('load', note, true);\n"
-       "  window.addEventListener('error', note, true);\n"
+       "  document.addEventListener('load', note, true);\n"
+       "  document.addEventListener('error', note, true);\n"
        "})();\n"))
 
 (def ^:private script-loader
@@ -265,12 +269,12 @@
        "    return new Promise(function (done) {\n"
        "      if (seen[href] || document.readyState === 'complete') return done(seen[href] || 'load');\n"
        "      function finish(how) {\n"
-       "        window.removeEventListener('load', on, true); window.removeEventListener('error', on, true);\n"
+       "        document.removeEventListener('load', on, true); document.removeEventListener('error', on, true);\n"
        "        window.removeEventListener('load', atLoad); done(how);\n"
        "      }\n"
        "      function on(e) { var t = e.target; if (t && t.tagName === 'LINK' && t.getAttribute('href') === href) finish(e.type); }\n"
        "      function atLoad() { finish(seen[href] || 'load'); }\n"
-       "      window.addEventListener('load', on, true); window.addEventListener('error', on, true);\n"
+       "      document.addEventListener('load', on, true); document.addEventListener('error', on, true);\n"
        "      window.addEventListener('load', atLoad);\n"
        "    });\n"
        "  }\n"

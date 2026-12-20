@@ -571,6 +571,9 @@
       (let [html (page/make-stylesheet-watch {:page {:script-loading :fetched-with-progress}} "n1")]
         (is (str/starts-with? html "<script nonce=\"n1\">"))
         (is (str/includes? html "window.groundworkStylesheets = {}"))
+        ;; on the document: an element's load event never reaches window
+        (is (str/includes? html "document.addEventListener('load', note, true)"))
+        (is (not (str/includes? html "window.addEventListener('load'")))
         (is (= 1 (count (re-seq #"</script>" html))))))
     (testing ":fetched-with-progress: one nonced inline loader with each file's size, no script tag of its own"
       (let [html (tags :fetched-with-progress)]
