@@ -10,7 +10,7 @@
                                :admin {:entries [app.admin.page] :depends-on #{:main} :start nil}}
         :tables               [shops orders]        ; table maps, with :access and :live-updates
         :extensions           []                    ; groundwork-postgres's: the database's extensions
-        :functions            []                    ; groundwork-postgres's: the .sql files of the app's functions
+        :functions            []                    ; groundwork-postgres's: the .sql files of the app's functions, or ones a library made ({:name :sql})
         :views                []                    ; groundwork-postgres's: the .sql files of its views, in order
         :changes              []                    ; groundwork-postgres's changes
         :scope-kinds          scope-kinds           ; groundwork-access's
@@ -648,13 +648,15 @@
   "The app map's database objects beside its tables, as groundwork-postgres declares
    them, every key required: :extensions, the extensions' names, [] for
    none; :functions, the .sql files on the classpath of the app's own
-   functions, one CREATE OR REPLACE FUNCTION each, [] for none; :views,
+   functions, one CREATE OR REPLACE FUNCTION each, or functions a library
+   made from data ({:name :sql}: groundwork-postgres's history-functions),
+   [] for none; :views,
    the .sql files of its views, one CREATE VIEW each, in the order they
    are made, [] for none. groundwork-postgres drops a function or a view in the
    tables' folders that nothing declared makes."
   [:map
    [:extensions [:sequential :string]]
-   [:functions [:sequential :string]]
+   [:functions [:sequential [:or :string [:map {:closed true} [:name :string] [:sql :string]]]]]
    [:views [:sequential :string]]])
 
 (defn- check-app-database [app]
