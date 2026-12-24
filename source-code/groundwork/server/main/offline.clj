@@ -9,9 +9,10 @@
    the pages' address patterns (with each language's prefix), the files to
    download when it installs (each offline page's module and the modules
    it loads on demand, with those they depend on, as browser-build's
-   files-for-page lists them, and each language's catalog), the kept
-   questions, the outside files, how
-   long the server has before a saved copy answers and how many entries
+   files-for-page lists them), each language's catalog, of which it keeps
+   the ones a page says it reads in (list-catalogs-of-page: the page's
+   language's and the fallback's, never the other languages'), the kept
+   questions, the outside files, how long the server has before a saved copy answers and how many entries
    each cache holds. A new build changes the script, so the browser takes
    the new worker at the next visit to a page it controls.
 
@@ -161,6 +162,16 @@
        distinct
        vec))
 
+(defn list-catalogs-of-page
+  "The addresses of the catalogs a page in `language` reads: its own, and
+   the fallback language's when that is another. The page hands them to the
+   worker, which keeps those and no other language's."
+  [{:keys [fallback-language] :as language-settings} language]
+  (let [read? (set [language fallback-language])]
+    (into []
+          (comp (filter (comp read? :language)) (map :address))
+          (languages/list-catalog-files language-settings))))
+
 (defn make-worker-config
   "What the worker is made with (offline_worker.js's CONFIG), as data:
    every value read once, at the start."
@@ -173,9 +184,8 @@
                   :hashedNameMinHexDigits hashed-name-min-hex-digits
                   :pages                  (vec (for [page-name (sort (keys (:pages offline-settings)))]
                                                  (make-address-pattern (get-in app-pages [page-name :address]) prefixes)))
-                  :files                  (into (list-files-of-pages offline-settings app-pages files-folder)
-                                                (map :address)
-                                                (languages/list-catalog-files language-settings))
+                  :files                  (list-files-of-pages offline-settings app-pages files-folder)
+                  :catalogs               (mapv :address (languages/list-catalog-files language-settings))
                   :kept                   (mapv #(subs (str %) 1)
                                                 (access/list-reads-the-same-for-everyone handlers {:tables tables :scope-kinds scope-kinds}))
                   :outsideFiles           (mapv (fn [{:keys [host path-prefixes way]}] {:host host :pathPrefixes path-prefixes :way (name way)})

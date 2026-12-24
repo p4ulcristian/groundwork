@@ -432,9 +432,14 @@
                     "the notices kept once (asked again through the worker when it took over); not the orders, which are Anna's")
                 (is (true? (cdp/wait-for connection anna-1 (str "(async () => { const n = (await caches.keys()).find(k => k.startsWith('groundwork-offline-code-'));"
                                                                 " if (!n) return null; const p = (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname);"
-                                                                " return p.some(x => x.startsWith('/js/reports.')) && p.includes('/groundwork_test/sample/i18n/de.json') ? true : null })()")
+                                                                " return p.some(x => x.startsWith('/js/reports.')) ? true : null })()")
                                          15000))
-                    "the module it loads on demand and every catalog, downloaded when it installed"))
+                    "the module it loads on demand, downloaded when it installed")
+                (is (= "en.json" (cdp/wait-for connection bob-1 (str "(async () => { const n = (await caches.keys()).find(k => k.startsWith('groundwork-offline-code-'));"
+                                                                     " if (!n) return null; const p = (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname);"
+                                                                     " return p.filter(x => x.includes('/i18n/')).map(x => x.split('/').pop()).sort().join() || null })()")
+                                               15000))
+                    "Bob reads English only: the English catalog, not the German one"))
               (testing "8. ready 200; 503 while stopping"
                 (is (= 200 (first (get-text (str origin "/health/ready") nil))))
                 (let [stopping (future (main/stop-app! running))]

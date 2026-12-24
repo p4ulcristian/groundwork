@@ -2,6 +2,8 @@
 
 > The user's decision, 2026-12-04, for Iron Rainbow's customizer on a bad connection (a shop's tablet, a customer on a phone). Since v8.2.0. Goes with groundwork-access's [A read whose answer is the same for everyone may be kept](https://github.com/p4ulcristian/groundwork-access/blob/main/decisions/2026-12-04-a-read-the-same-for-everyone-may-be-kept.md) (v0.8.16).
 
+> **Changed in part** by [A page keeps the texts of its own language](2026-12-24-a-page-keeps-the-texts-of-its-own-language.md) (2026-12-24): the worker keeps only the catalogs its pages read, not every language's.
+
 **Decision:** a new setting, `:offline`: `:none`, or the pages that keep a copy (each with `:also-modules`, the modules it loads on demand), `:wait-ms`, `:most-kept` and `:outside-files`. groundwork serves one service worker at the fixed address `/groundwork/offline-worker.js` (`Service-Worker-Allowed: /`, no-cache), made at the start from the running build (`groundwork.server.main.offline`):
 
 - it downloads, when it installs, each offline page's module, its `:also-modules` and those they depend on (browser-build's `files-for-page`), and every language's catalog;

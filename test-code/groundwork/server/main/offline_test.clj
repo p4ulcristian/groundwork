@@ -70,6 +70,10 @@
       (is (nil? (offline/find-offline-scope offline-settings nil nil language-settings)) "the not-found page")
       (is (nil? (offline/find-offline-scope :none (page :orders/page) nil language-settings))))))
 
+(deftest a-pages-catalogs
+  (is (= ["/i18n/en.json" "/i18n/de.json"] (offline/list-catalogs-of-page language-settings "de")) "its language's and the fallback's")
+  (is (= ["/i18n/en.json"] (offline/list-catalogs-of-page language-settings "en")) "the fallback's own page: one"))
+
 ;; ---------------------------------------------------------------------------
 ;; The worker, from a build written by hand
 
@@ -124,10 +128,11 @@
     (testing "the files: each page's module and those it loads on demand, with their roots, each once"
       (is (= ["/css/main.0A1B2C3D4E5F6071.css" "/css/catalog.1A1B2C3D4E5F6071.css"
               "/js/main.0A1B2C3D4E5F60718293A4B5C6D7E8F9.js" "/js/catalog.1A1B2C3D4E5F60718293A4B5C6D7E8F9.js"
-              "/js/viewer.2A1B2C3D4E5F60718293A4B5C6D7E8F9.js"
-              "/i18n/en.json" "/i18n/de.json" "/i18n/hu.json"]
+              "/js/viewer.2A1B2C3D4E5F60718293A4B5C6D7E8F9.js"]
              (:files config))
-          "catalog then viewer (orders/page's main is in already), not reports, which no offline page loads; then each language's catalog"))
+          "catalog then viewer (orders/page's main is in already), not reports, which no offline page loads; no language's catalog"))
+    (testing "the catalogs it may keep; which of them, each page says"
+      (is (= ["/i18n/en.json" "/i18n/de.json" "/i18n/hu.json"] (:catalogs config))))
     (testing "only the questions the same for everyone, by groundwork-access"
       (is (= ["catalog/list"] (:kept config))))
     (testing "the pages, by address, with each language's prefix"

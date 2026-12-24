@@ -132,7 +132,8 @@
    [malli.error :as malli-error]
    [groundwork-shaped-json.api :as shaped-json])
   (:import
-   (java.security SecureRandom)
+   (java.nio.charset StandardCharsets)
+   (java.security MessageDigest SecureRandom)
    (java.util Base64)
    (org.owasp.encoder Encode)))
 
@@ -178,7 +179,8 @@
    pages, without their :frame-ancestors, which only the server's headers
    say. The request's :language is added per request, and its
    :offline-scope: where the offline copy's worker is registered on this
-   page, or nil for a page that keeps no copy
+   page, or nil for a page that keeps no copy, and :offline-catalogs: the
+   catalogs that copy keeps, the page's language's and the fallback's
    (groundwork.server.main.offline)."
   [{:keys [version live-updates browser-shaped-json run-once languages visitors]
     {:keys [addresses sse-reconnect-after-ms ws-reopen-after-ms]} :bridge
@@ -491,28 +493,51 @@
                                       (assoc browser-settings
                                              :language language
                                              :offline-scope (offline/find-offline-scope (offline/settings-in-use settings) page address-language
-                                                                                        (:languages settings)))
+                                                                                        (:languages settings))
+                                             :offline-catalogs (offline/list-catalogs-of-page (:languages settings) language))
                                       language (languages/make-alternate-links (:languages settings) origin path)
                                       rendered nonce)}))))))
+
+(defn- make-entity-tag
+  "A text's version for the browser's cache: the start of its SHA-256."
+  [^String text]
+  (let [digest (.digest (MessageDigest/getInstance "SHA-256") (.getBytes text StandardCharsets/UTF_8))]
+    (str "\"" (subs (apply str (map #(format "%02x" (bit-and % 0xff)) digest)) 0 32) "\"")))
+
+(defn- has-entity-tag?
+  "Whether the request says the browser has the text of this tag: its
+   if-none-match names it, whole or weakened (W/, what a proxy that
+   compresses makes of it)."
+  [request tag]
+  (boolean (some-> (get-in request [:headers "if-none-match"]) (str/includes? tag))))
 
 (defn make-catalog-routes
   "A GET for each language's catalog (groundwork-languages's list-catalog-files), at
    the address the browser fetches it from, answered with the classpath
    file the server reads, as it is: JSON, asked again each time
-   (no-cache), so a deploy's new texts are what the next fetch gets. Read
+   (no-cache), so a deploy's new texts are what the next fetch gets; a
+   browser that has them already (its if-none-match names their etag) is
+   answered 304, no body. Read
    once, or on every fetch where the place watches its files
    (`watching?`, development), so an edited catalog is what the next page
    load gets (groundwork-languages's decision
    2026-11-13-a-watching-place-reads-edited-catalogs-again)."
   [languages watching?]
   (vec (for [{:keys [resource address]} (languages/list-catalog-files languages)
-             :let [headers {"content-type"           "application/json; charset=utf-8"
-                            "cache-control"          "no-cache"
-                            "x-content-type-options" "nosniff"}
-                   read    #(slurp (io/resource resource))
-                   once    (when-not watching? {:status 200 :headers headers :body (read)})]]
-         [address {:get {:handler (fn [_request]
-                                    (or once {:status 200 :headers headers :body (read)}))}}])))
+             :let [read (fn []
+                          (let [text (slurp (io/resource resource))]
+                            {:status  200
+                             :headers {"content-type"           "application/json; charset=utf-8"
+                                       "cache-control"          "no-cache"
+                                       "etag"                   (make-entity-tag text)
+                                       "x-content-type-options" "nosniff"}
+                             :body    text}))
+                   once (when-not watching? (read))]]
+         [address {:get {:handler (fn [request]
+                                    (let [{:keys [headers] :as answer} (or once (read))]
+                                      (if (has-entity-tag? request (get headers "etag"))
+                                        {:status 304 :headers (dissoc headers "content-type") :body nil}
+                                        answer)))}}])))
 
 (defn wrap-languages
   "The Ring handler, each request first given its language and its path

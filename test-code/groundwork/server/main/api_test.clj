@@ -1439,7 +1439,7 @@
               (let [email {:key "order-confirmation/71" :tag :orders/confirmation :to ["anna@shop.test"]
                            :from "orders@shop.test" :reply-to nil :subject "Your order" :html nil :text "Thank you."
                            :metadata {"order" "71"} :attachments [] :stream "outbound"
-                           :unsubscribe-url nil}]
+                           :unsubscribe-url nil :thread nil}]
                 (reset! lines [])
                 (is (= :queued (postgres/run-in-transaction! (:pool running) {:read-only? false :log nil}
                                  #(email/queue-email! (:mailer running) % email))))

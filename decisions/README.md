@@ -236,3 +236,4 @@ Each library is a repository of its own, named by what it does since [Each libra
 - [The browser start hands screens its store as five functions](2026-11-28-the-browser-start-hands-screens-its-store-as-five-functions.md) (v8.0.18)
 - [The browser start starts groundwork-screens' four parts](2026-11-30-the-browser-start-starts-screens-four-ways.md) (v8.1.0)
 - [A page may keep an offline copy: one service worker, made from the running build, keeps its files, the page and the answers the same for everyone](2026-12-04-a-page-may-keep-an-offline-copy.md) (v8.2.0)
+- [A page keeps the texts of its own language, and texts it has are not sent again](2026-12-24-a-page-keeps-the-texts-of-its-own-language.md) (v8.6.20)

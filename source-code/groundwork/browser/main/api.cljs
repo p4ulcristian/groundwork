@@ -196,7 +196,7 @@
 (defn read-settings-from-page
   "What the server put in the page: {:version :addresses
    :sse-reconnect-after-ms :ws-reopen-after-ms :live-updates :shaped-json
-   :retry-writes :visitor-path :languages :language :offline-scope :module-stylesheets :pages}.
+   :retry-writes :visitor-path :languages :language :offline-scope :offline-catalogs :module-stylesheets :pages}.
    Read by the browser's JSON.parse, keys as keywords with their namespace
    (\"orders/page\" is :orders/page): the shaper is made from what this
    reads, so there is none yet. The element holds the JSON as a JSON
@@ -283,9 +283,11 @@
   "Register the offline copy's worker at the page's scope, or take off one
    that controls a page that keeps no copy; hear what it says. A browser
    without workers (or one that refuses: a private window) has no copy.
-   When the worker says it has the page, what the page asked before is
-   handed to it and the watched questions are asked again through it."
-  [{:keys [offline-scope addresses]} store]
+   When the worker says it has the page, it is told the catalogs the page
+   reads its texts from (it keeps no other language's), what the page asked
+   before is handed to it and the watched questions are asked again through
+   it."
+  [{:keys [offline-scope offline-catalogs addresses]} store]
   (when-let [^js workers (some-> js/navigator .-serviceWorker)]
     (let [hand-over! (when (and offline-scope (nil? (.-controller workers)))
                        (note-questions-until-the-worker-has-the-page! (:http addresses)))]
@@ -294,7 +296,9 @@
                            (let [data (.-data event)]
                              (case (some-> data .-type)
                                "groundwork-offline/saved" (rf/dispatch [:groundwork.offline/shown (.-savedAt data)])
-                               "groundwork-offline/ready" (do (when hand-over! (hand-over! (.-controller workers)))
+                               "groundwork-offline/ready" (do (when-let [^js worker (or (.-source event) (.-controller workers))]
+                                                                (.postMessage worker #js {:type "groundwork-offline/keep" :catalogs (clj->js offline-catalogs)}))
+                                                              (when hand-over! (hand-over! (.-controller workers)))
                                                               (live-updates/hear-missed-changes! store))
                                nil))))
       (when hand-over!

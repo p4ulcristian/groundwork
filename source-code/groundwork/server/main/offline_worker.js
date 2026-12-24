@@ -38,6 +38,9 @@
  *
  * Installing, it downloads the offline pages' files (each page's module,
  * the modules it loads on demand and those they depend on), best effort.
+ * No language's texts: each page it has names the catalogs it reads
+ * (catalogs in the same groundwork-offline/keep message), its language's
+ * and the fallback's, and only those are kept.
  * Taking over, it drops the caches of other builds and saves the offline
  * pages open in a window, then tells each window ({type:
  * "groundwork-offline/ready"}). A page's first visit isn't the worker's (a
@@ -99,8 +102,21 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('message', event => {
   const data = event.data || {};
-  if (data.type === 'groundwork-offline/keep' && Array.isArray(data.asked)) event.waitUntil(keepAsked(data.asked));
+  if (data.type !== 'groundwork-offline/keep') return;
+  if (Array.isArray(data.asked)) event.waitUntil(keepAsked(data.asked));
+  if (Array.isArray(data.catalogs)) event.waitUntil(keepCatalogs(data.catalogs));
 });
+
+// The catalogs a page reads its texts from, those not kept yet, best effort.
+async function keepCatalogs(addresses) {
+  const cache = await caches.open(CACHE.code);
+  await Promise.allSettled(CONFIG.catalogs.filter(address => addresses.includes(address)).map(async address => {
+    const key = new Request(new URL(address, self.location.origin).href);
+    if (await cache.match(key)) return;
+    const res = await fetch(address, { credentials: 'same-origin' });
+    if (keepable(res)) await keep(cache, 'code', key, res);
+  }));
+}
 
 // What a page asked before the worker had it, handed over: kept as if it had
 // passed through, each message only when it is kept and every question in it
