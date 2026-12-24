@@ -10,7 +10,7 @@
 # No tests are run. The libraries sit beside the composer, in ~/Work/apps/groundwork.
 set -euo pipefail
 family="$(cd "$(dirname "$0")/../.." && pwd)"
-coauthor="Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>"
+coauthor="Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 
 pin() { # pin LIB TAG SHA FILE: a tag pin, or a bare sha pin (a branch's), becomes the new tag
   sed -i -E "s|(io\.github\.p4ulcristian/$1 +\{:git/tag \")[^\"]+(\" :git/sha \")[0-9a-f…]+\"|\1$2\2$3\"|g" "$4"
