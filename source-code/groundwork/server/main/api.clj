@@ -88,7 +88,9 @@
    Every page names the :module of :browser-modules it starts with (a
    keyword) and who may frame it, :frame-ancestors (:own-site, :no-site or
    :any-site), and the app the not-found page's, :not-found-module and
-   :not-found-frame-ancestors: the shell
+   :not-found-frame-ancestors, and may leave a module's pages without the
+   texts they never show, :module-texts
+   (groundwork.server.main.module-texts): the shell
    links that module's files and those of every module it depends on, read
    from the build's manifests by browser-build's files-for-page, once per
    module (while watching, after the watch's first compile); any other
@@ -192,6 +194,7 @@
    [groundwork.server.main.files :as files]
    [groundwork.server.main.health :as health]
    [groundwork.server.main.metrics :as metrics]
+   [groundwork.server.main.module-texts :as module-texts]
    [groundwork.server.main.offline :as offline]
    [groundwork.server.main.page :as page]
    [groundwork.server.main.run-once :as run-once]
@@ -822,7 +825,7 @@
 (defn- is-watching? [settings]
   (map? (:browser-build settings)))
 
-(defn- make-routes [{:keys [settings pages may-upload? on-delivery-event on-inbound-email routes tables scope-kinds]}
+(defn- make-routes [{:keys [settings pages module-texts may-upload? on-delivery-event on-inbound-email routes tables scope-kinds]}
                     {:keys [shaper running-logger log app-meter pool running-health handlers running-live-updates
                             running-file-storages running-mailer find-session-step answer-as page-handler worker-text]}]
   (-> (health/make-health-routes shaper log app-meter pool running-health settings)
@@ -856,7 +859,7 @@
                                                 :find-session-step           find-session-step
                                                 :find-person-rate-limit-key (make-rate-limit-key-finder settings)
                                                 :answer-as                   answer-as}))
-      (into (page/make-catalog-routes (:languages settings) (is-watching? settings)))
+      (into (page/make-catalog-routes (:languages settings) module-texts (is-watching? settings)))
       (into (bridge/make-server-routes-for-pages pages page-handler))))
 
 (defn- make-watch-options
@@ -914,6 +917,7 @@
                              (str page-name " names :frame-ancestors " (pr-str (:frame-ancestors page)) ", not one of " framing)
                              (str page-name " names no :frame-ancestors, who may frame it: one of " framing)))
                          (offline/find-problems (get-in app [:settings :offline]) pages known)
+                         (module-texts/find-problems (:module-texts app) known)
                          (when-not (contains? known not-found-module)
                            [(str ":not-found-module is " (pr-str not-found-module) ", which :browser-modules doesn't have")])
                          (when-not (contains? frame-ancestors-values not-found-frame-ancestors)
@@ -1100,7 +1104,7 @@
    running build's files and the ready handlers, once, after the watch's
    first compile; the removing worker for :offline :none, and while the
    browser build is watched (offline/settings-in-use)."
-  [{:keys [settings pages tables scope-kinds]} handlers]
+  [{:keys [settings pages tables scope-kinds module-texts]} handlers]
   (let [offline-settings (offline/settings-in-use settings)]
     (offline/make-worker-text
      (when (map? offline-settings)
@@ -1112,6 +1116,7 @@
                                     :files-folder              (get-in settings [:page :files :folder])
                                     :http-address              (get-in settings [:bridge :addresses :http])
                                     :language-settings         (:languages settings)
+                                    :module-texts              module-texts
                                     :hashed-name-min-hex-digits (get-in settings [:page :files :hashed-name-min-hex-digits])})))))
 
 (defn start-app!
@@ -1202,6 +1207,7 @@
                                                          :browser-settings          (page/make-browser-settings settings (:pages app))
                                                          :pages                     (:pages app)
                                                          :not-found-module          (:not-found-module app)
+                                                         :module-texts              (:module-texts app)
                                                          :not-found-frame-ancestors (:not-found-frame-ancestors app)
                                                          :render-page               (:render-page app)
                                                          :pool                      pool

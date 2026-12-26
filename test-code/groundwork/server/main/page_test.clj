@@ -11,7 +11,7 @@
    :preview-languages [] :fallback-language "en" :catalogs-path "groundwork_test/sample/i18n"})
 
 (defn- get-catalog [watching? address headers]
-  (let [routes (into {} (page/make-catalog-routes language-settings watching?))]
+  (let [routes (into {} (page/make-catalog-routes language-settings nil watching?))]
     ((get-in routes [address :get :handler]) {:request-method :get :headers headers})))
 
 (deftest texts-a-browser-has-are-not-sent-again

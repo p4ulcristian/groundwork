@@ -38,7 +38,7 @@
    origin (the :access settings' :allowed-origin).
 
    What only the app knows, per page and per request, is the app's
-   :render-page, (fn [request page {:keys [nonce asker transaction]}]),
+   :render-page, (fn [request page {:keys [nonce asker transaction catalog-addresses]}]),
    which answers a page or a redirect, every key written out:
 
      {:answer      :page
@@ -66,6 +66,9 @@
    outside issuer's token that failed its check is answered 401
    (WWW-Authenticate: Bearer error=\"invalid_token\"), a cookie and a token
    at once 403, each with its reason's text in the request's language.
+   catalog-addresses is where the browser fetches the page's texts, its
+   language's catalog and the fallback's, for an app whose head asks for
+   them before its code runs.
    The app escapes what it puts in head-html and body-html.
 
    Who may frame a page is the page's :frame-ancestors (the not-found
@@ -125,6 +128,7 @@
    [groundwork-browser-build.page :as browser-page]
    [groundwork-languages.api :as languages]
    [groundwork.server.main.asker :as asker]
+   [groundwork.server.main.module-texts :as module-texts]
    [groundwork.server.main.offline :as offline]
    [clojure.java.io :as io]
    [clojure.string :as str]
@@ -435,8 +439,9 @@
    asker, found once in it (groundwork-access's run-as-asker-of-request!):
    {:rendered …}, checked; or {:refused reason} for a request
    groundwork-access refuses, before render-page runs. A refusal render-page
-   itself throws is the app's, thrown on."
-  [{:keys [pool settings scope-kinds log render-page]} request page nonce]
+   itself throws is the app's, thrown on. catalog-addresses: where the
+   page's browser fetches its texts, for a head that asks for them early."
+  [{:keys [pool settings scope-kinds log render-page]} request page nonce catalog-addresses]
   (let [rendering? (volatile! false)]
     (try
       {:rendered (access/run-as-asker-of-request!
@@ -444,7 +449,8 @@
                   (fn [transaction asker]
                     (vreset! rendering? true)
                     (check-rendered-page (:name page)
-                                         (render-page request page {:nonce nonce :asker asker :transaction transaction}))))}
+                                         (render-page request page {:nonce nonce :asker asker :transaction transaction
+                                                                    :catalog-addresses catalog-addresses}))))}
       (catch clojure.lang.ExceptionInfo e
         (if (and (not @rendering?) (= :groundwork-access/refused-request (:type (ex-data e))))
           {:refused (:reason (ex-data e))}
@@ -466,7 +472,7 @@
    module (find-files-of-page-modules). parts: {:shaper :settings
    :browser-settings :pages :not-found-module :not-found-frame-ancestors
    :render-page :pool :log :scope-kinds}."
-  [{:keys [shaper settings browser-settings pages not-found-module not-found-frame-ancestors] :as parts}]
+  [{:keys [shaper settings browser-settings pages not-found-module not-found-frame-ancestors module-texts] :as parts}]
   (let [files-of-modules (find-files-of-page-modules settings (conj (mapv :module (vals pages)) not-found-module))
         origin      (get-in settings [:access :allowed-origin])
         nonce?      (true? (get-in settings [:page :content-security-policy :nonce?]))
@@ -475,8 +481,11 @@
       (if-not (= :get (:request-method request))
         {:status 404 :headers {} :body ""}
         (let [page                       (find-page-of-request pages request)
+              languages-here             (module-texts/languages-of-page (:languages settings) module-texts
+                                                                         (if page (:module page) not-found-module))
               nonce                      (when nonce? (make-nonce random))
-              {:keys [rendered refused]} (render-as-asker parts request page nonce)]
+              {:keys [rendered refused]} (render-as-asker parts request page nonce
+                                                                          (offline/list-catalogs-of-page languages-here language))]
           (cond
             refused
             (asker/answer-refused-request refused {})
@@ -492,9 +501,10 @@
              :body    (make-page-html shaper settings (get files-of-modules (if page (:module page) not-found-module))
                                       (assoc browser-settings
                                              :language language
+                                             :languages languages-here
                                              :offline-scope (offline/find-offline-scope (offline/settings-in-use settings) page address-language
                                                                                         (:languages settings))
-                                             :offline-catalogs (offline/list-catalogs-of-page (:languages settings) language))
+                                             :offline-catalogs (offline/list-catalogs-of-page languages-here language))
                                       language (languages/make-alternate-links (:languages settings) origin path)
                                       rendered nonce)}))))))
 
@@ -514,7 +524,8 @@
 (defn make-catalog-routes
   "A GET for each language's catalog (groundwork-languages's list-catalog-files), at
    the address the browser fetches it from, answered with the classpath
-   file the server reads, as it is: JSON, asked again each time
+   file the server reads, as it is, and one for each module the app leaves
+   texts out of (its :module-texts, groundwork.server.main.module-texts): JSON, asked again each time
    (no-cache), so a deploy's new texts are what the next fetch gets; a
    browser that has them already (its if-none-match names their etag) is
    answered 304, no body. Read
@@ -522,10 +533,10 @@
    (`watching?`, development), so an edited catalog is what the next page
    load gets (groundwork-languages's decision
    2026-11-13-a-watching-place-reads-edited-catalogs-again)."
-  [languages watching?]
-  (vec (for [{:keys [resource address]} (languages/list-catalog-files languages)
+  [languages module-texts watching?]
+  (vec (for [{:keys [resource address make-text]} (module-texts/list-catalogs languages module-texts)
              :let [read (fn []
-                          (let [text (slurp (io/resource resource))]
+                          (let [text (make-text (slurp (io/resource resource)))]
                             {:status  200
                              :headers {"content-type"           "application/json; charset=utf-8"
                                        "cache-control"          "no-cache"

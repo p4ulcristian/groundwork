@@ -36,6 +36,7 @@
    [groundwork-access.api :as access]
    [groundwork-browser-build.page :as browser-page]
    [groundwork-languages.api :as languages]
+   [groundwork.server.main.module-texts :as module-texts]
    [jsonista.core :as json])
   (:import
    (java.nio.charset StandardCharsets)
@@ -176,7 +177,7 @@
   "What the worker is made with (offline_worker.js's CONFIG), as data:
    every value read once, at the start."
   [{:keys [wait-ms most-kept outside-files] :as offline-settings}
-   {:keys [app-pages handlers tables scope-kinds files-folder http-address language-settings hashed-name-min-hex-digits]}]
+   {:keys [app-pages handlers tables scope-kinds files-folder http-address language-settings module-texts hashed-name-min-hex-digits]}]
   (let [prefixes (list-language-prefixes language-settings)
         config   {:http                   http-address
                   :waitMs                 wait-ms
@@ -185,7 +186,7 @@
                   :pages                  (vec (for [page-name (sort (keys (:pages offline-settings)))]
                                                  (make-address-pattern (get-in app-pages [page-name :address]) prefixes)))
                   :files                  (list-files-of-pages offline-settings app-pages files-folder)
-                  :catalogs               (mapv :address (languages/list-catalog-files language-settings))
+                  :catalogs               (mapv :address (module-texts/list-catalogs language-settings module-texts))
                   :kept                   (mapv #(subs (str %) 1)
                                                 (access/list-reads-the-same-for-everyone handlers {:tables tables :scope-kinds scope-kinds}))
                   :outsideFiles           (mapv (fn [{:keys [host path-prefixes way]}] {:host host :pathPrefixes path-prefixes :way (name way)})
