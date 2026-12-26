@@ -82,7 +82,7 @@
   ;; main makes each of the app's file storages (the :file-storage :storages settings, by
   ;; name) from its :storage settings and the app's :file-kinds, migrates each one's files
   ;; table (its :table) and serves its upload route at its :upload :path, if it has one
-  io.github.p4ulcristian/groundwork-file-storage     {:git/tag "v0.2.9" :git/sha "64e6e97"}
+  io.github.p4ulcristian/groundwork-file-storage     {:git/tag "v0.2.10" :git/sha "7996052"}
   ;; groundwork-email: the app's email, its own library, github.com/p4ulcristian/groundwork-email;
   ;; main makes one mailer from the :email :sending settings, runs its
   ;; background job kind, migrates its emails table and serves its webhooks
