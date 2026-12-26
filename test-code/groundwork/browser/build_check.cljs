@@ -14,7 +14,8 @@
 (def ^:private build-check-styles (styles/use-stylesheet "groundwork/browser/build_check.css"))
 
 (def ^:private shapes-by-name
-  {:orders/all {:params-shape [:map] :answer-shape [:vector :uuid] :refusals {}}})
+  ;; by a function: each name's shapes as it is asked for
+  #(get {:orders/all {:params-shape [:map] :answer-shape [:vector :uuid] :refusals {}}} %))
 
 (defn- draw-page [page]
   (let [{:keys [status data]} @(rf/subscribe [:groundwork-screens/answer [:orders/all {}]])

@@ -170,6 +170,26 @@
          live-updates/message-shapes-by-name
          groundwork-shapes-by-name))
 
+(deftype ShapesAsAsked [find-app-shapes made]
+  ILookup
+  (-lookup [shapes message-name] (-lookup shapes message-name nil))
+  (-lookup [_ message-name not-found]
+    (when-not (.has made message-name)
+      (.set made message-name
+            (get (if-let [app-shapes (find-app-shapes message-name)]
+                   (make-shapes-by-name {message-name app-shapes})
+                   (make-shapes-by-name {}))
+                 message-name)))
+    (let [shapes (.get made message-name)]
+      (if (nil? shapes) not-found shapes))))
+
+(defn- make-shapes-as-asked
+  "make-shapes-by-name of an app that gives its shapes by a function: each
+   name's made when it is first sent or heard, and kept. Only looked up,
+   never gone through: a name is asked for by bridge as it comes."
+  [find-app-shapes]
+  (ShapesAsAsked. find-app-shapes (js/Map.)))
+
 (def ^:private write-key-header
   "The header a write's one-time key travels in; the server's
    groundwork.server.main.run-once reads it."
@@ -332,7 +352,10 @@
    :shapes-by-name: the app's shapes, by message name (bridge's), each
    with its three keys written out: :params-shape, :answer-shape and
    :refusals, its handler's own reasons ({} for none; groundwork-access's and
-   groundwork's are added here, never written).
+   groundwork's are added here, never written). Or a function (fn
+   [message-name]) that answers a name's three, nil for a name the app
+   doesn't have: an app with hundreds of messages reads each one's shapes
+   when a page first sends it, not all of them at every start.
    :sse-handlers: the app's own sse messages' handlers, by name.
    :questions-of-pages: groundwork-screens's, every page's declaration of the
    questions it needs while open, by page name, one for each of the
@@ -360,10 +383,12 @@
    keep a decimal as its text.
    groundwork-screens and groundwork-controls check theirs again, closer, at their starts."
   [:map {:closed true}
-   [:shapes-by-name [:map-of :keyword [:map {:closed true}
-                                       [:params-shape :any]
-                                       [:answer-shape :any]
-                                       [:refusals [:map-of :qualified-keyword :any]]]]]
+   [:shapes-by-name [:or
+                     fn?
+                     [:map-of :keyword [:map {:closed true}
+                                        [:params-shape :any]
+                                        [:answer-shape :any]
+                                        [:refusals [:map-of :qualified-keyword :any]]]]]]
    [:sse-handlers map?]
    [:questions-of-pages [:map-of :qualified-keyword fn?]]
    [:on-answer-failed [:maybe vector?]]
@@ -441,7 +466,7 @@
         (read-settings-from-page)
         module-stylesheets (update-keys module-stylesheets name)
         shaper           (shaped-json/make-shaper-from-settings (assoc (:shaped-json settings) :exact-decimals exact-decimals))
-        shapes-by-name (make-shapes-by-name shapes-by-name)
+        shapes-by-name (if (map? shapes-by-name) (make-shapes-by-name shapes-by-name) (make-shapes-as-asked shapes-by-name))
         ;; made once: bridge checks the shapes here, not on every request
         send-http!     (bridge/make-http-sender (:http addresses) shapes-by-name {:shaper shaper})
         ;; a question's names in a header, for the offline copy's worker, which keeps

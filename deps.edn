@@ -8,7 +8,7 @@
  {org.clojure/clojure               {:mvn/version "1.12.8"}
   ;; groundwork-shaped-json: its own library, github.com/p4ulcristian/groundwork-shaped-json; main makes the app's
   ;; one shaper from the :shaped-json settings and passes it to every library
-  io.github.p4ulcristian/groundwork-shaped-json       {:git/tag "v0.2.3" :git/sha "bf24c63"}
+  io.github.p4ulcristian/groundwork-shaped-json       {:git/tag "v0.2.4" :git/sha "3898fa3c0f2d97a434ce280efbcd8d401ae9652d"}
   ;; the settings and the browser start's options, checked by their shapes
   metosin/malli                     {:mvn/version "0.20.4"}
   ;; the page shell's text in HTML (its title, its attributes) and its settings as a JSON
@@ -41,7 +41,7 @@
   ;; and with it ring-core, whose ring.util.codec reads the errors route's ?since=).
   ;; groundwork plugs it in: its runner answers groundwork-access's steps, its sse lines carry
   ;; groundwork-live-updates's changes, its send-message! is groundwork-screens's send
-  io.github.p4ulcristian/groundwork-bridge   {:git/tag "v0.7.18" :git/sha "1cde110"}
+  io.github.p4ulcristian/groundwork-bridge   {:git/tag "v0.7.19" :git/sha "50ea512d3eb8c3cc58c55d3169c228f3e2d8eb64"}
   ;; groundwork-access: who is asking and what may they do, sessions, tokens, outside issuers
   ;; and access, its own library, github.com/p4ulcristian/groundwork-access (it brings malli,
   ;; test.check and nimbus-jose-jwt); its steps are groundwork-steps's, its leak test is
@@ -59,7 +59,7 @@
   ;; react and react-dom are package.json's), and the address bar it follows; the browser's
   ;; side only, its own library, github.com/p4ulcristian/groundwork-screens; its sends are
   ;; handed in (groundwork-bridge's send-message!)
-  io.github.p4ulcristian/groundwork-screens     {:git/tag "v0.10.6" :git/sha "a4a780d"}
+  io.github.p4ulcristian/groundwork-screens     {:git/tag "v0.10.7" :git/sha "3793dfcc80f74ebc66fbef6b0e7cade606164648"}
   ;; groundwork-controls: the keyboard and gamepads, every device's shortcuts in one list, and
   ;; the arrows, d-pad and left stick moving the focus by position; the browser's side only,
   ;; its own library, github.com/p4ulcristian/groundwork-controls; handed the page shown
@@ -70,7 +70,7 @@
   ;; it to the browser too)
   ;; on its tidy-up branch, not released: with-language refuses a nil language or bad texts;
   ;; check-texts-of-reasons; tr is the one text call on the server
-  io.github.p4ulcristian/groundwork-languages {:git/tag "v0.4.5" :git/sha "a17e54d"}
+  io.github.p4ulcristian/groundwork-languages {:git/tag "v0.4.6" :git/sha "914cb01836bb2ba8f9584a214dd004fbdb406057"}
   ;; groundwork-metrics: the app's metrics, its own library, github.com/p4ulcristian/groundwork-metrics;
   ;; main makes one meter from the :meter settings and passes it to every
   ;; library that counts, and serves its text at the :metrics route
