@@ -167,7 +167,7 @@ groundwork's tools are in `groundwork-live-repl.tools`: `ask-as-person`, `why-re
 And the app's files, on the server:
 [groundwork-file-storage](https://github.com/p4ulcristian/groundwork-file-storage), each named by its content
 in an S3 bucket (R2, S3), recorded in its storage's files table, read
-through signed links. An app has several file storages, each named by it in
+through signed links. An app has several file storages (or none: `:storages {}`), each named by it in
 `:file-storage :storages` (`:public-files`, `:private-files`, `:catalog-files`):
 groundwork makes each from its `:storage` settings (its files table, the
 `:table`, `groundwork_file_storage.public_files`, no other storage's) and the

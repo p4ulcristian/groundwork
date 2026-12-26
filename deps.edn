@@ -26,7 +26,7 @@
   ;; v0.6.0: a timestamptz comes back as an Instant (it was an OffsetDateTime at UTC), so a row fits the
   ;; :time/instant its table declares and groundwork-shaped-json sends it as it is; groundwork-access v0.11.0
   ;; hands out Instants everywhere with it
-  io.github.p4ulcristian/groundwork-postgres     {:git/tag "v0.6.0" :git/sha "1e6e399"}
+  io.github.p4ulcristian/groundwork-postgres     {:git/tag "v0.6.1" :git/sha "3863dd8"}
   ;; groundwork-background-jobs: background jobs on Postgres, its own library, github.com/p4ulcristian/groundwork-background-jobs
   ;; on its tidy-up branch, not released: a job kind names its system actor, and its one
   ;; transaction (the work and the done-mark) runs as it, opened by groundwork-access's run-as-system!,

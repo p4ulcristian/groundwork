@@ -760,10 +760,13 @@
 (deftest an-app-has-several-file-storages
   (let [settings (make-settings "x")
         problems #(try (main/check-settings %) nil (catch clojure.lang.ExceptionInfo e (:errors (ex-data e))))]
-    (testing "the settings: at least one storage, each with a files table and an upload path of its own"
+    (testing "the settings: each storage with a files table and an upload path of its own"
       (is (= settings (main/check-settings settings)) "three storages, :invoices with :upload nil, no route")
-      (is (= {:file-storage {:storages ["should name at least one storage"]}}
-             (problems (assoc-in settings [:file-storage :storages] {}))))
+      (let [no-files (assoc-in settings [:file-storage :storages] {})]
+        (is (= no-files (main/check-settings no-files)) "an app that keeps no files names none")
+        (is (not-any? #(= "groundwork-file-storage" (namespace (:table %)))
+                      (main/make-ready-tables {:tables [] :scope-kinds scope-kinds :settings no-files}))
+            "and has no files table"))
       (is (= {:file-storage {:storages {:order-photos {:storage {:table ["should be this storage's own files table: :groundwork-file-storage/invoices is :invoices's too"]}}
                                         :invoices     {:storage {:table ["should be this storage's own files table: :groundwork-file-storage/invoices is :order-photos's too"]}}}}}
              (problems (assoc-in settings [:file-storage :storages :order-photos :storage :table] :groundwork-file-storage/invoices)))

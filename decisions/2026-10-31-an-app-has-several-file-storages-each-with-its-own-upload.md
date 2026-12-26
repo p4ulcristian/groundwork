@@ -1,5 +1,7 @@
 # An app has several file storages, each with its own upload route or none
 
+> **Changed in part** by [An app may name no file storage](2026-12-26-an-app-may-name-no-file-storage.md) (2026-12-26): `:storages` may be `{}`.
+
 > The user's decision, 2026-10-31 (Paul approved the design), from Iron Rainbow's files. Changes in part [main makes one attic and one postbox](2026-10-23-main-makes-one-attic-and-one-postbox.md) (one file storage, one upload route), [The app map names its own kinds of files](2026-10-27-the-app-map-names-its-own-kinds-of-files.md) (the one store's files table) and [Handlers get the app's things handed in](2026-10-27-handlers-get-the-apps-things-handed-in.md) (the `:file-storage` part).
 
 **Decision:**

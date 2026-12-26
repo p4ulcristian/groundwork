@@ -155,7 +155,7 @@
 
    The app's files are its file storages, each named by the app (the
    :file-storage :storages settings, {:public-files {:storage … :upload …}
-   :private-files {…}}, at least one): each made once by groundwork-file-storage's
+   :private-files {…}}, {} for an app that keeps no files): each made once by groundwork-file-storage's
    make-file-storage from its :storage settings and the app's own kinds of files
    (:file-kinds, [] for none), recording into a files table of its own,
    groundwork_file_storage.<its :table's name>. Its email (groundwork-email's
@@ -379,7 +379,8 @@
 (def file-storage-settings-shape
   "The :file-storage part of the settings, every key required: :storages,
    the app's file storages by name, {:public-files {…} :private-files {…}},
-   at least one, each made by groundwork from its own two parts, every key
+   {} for an app that keeps no files (it has no files table and no upload
+   route then), each made by groundwork from its own two parts, every key
    required, both groundwork-file-storage's:
    :storage, the bucket's (groundwork-file-storage's settings-shape: :endpoint :bucket
    :access-key :secret-key :region :table :public-url :cache-purge
@@ -401,7 +402,7 @@
                  :catalog-files {:storage {… :table :groundwork-file-storage/catalog-files}
                                  :upload  nil}}}"
   [:map {:closed true}
-   [:storages [:map-of {:min 1 :error/message "should name at least one storage"}
+   [:storages [:map-of
                :keyword
                [:map {:closed true}
                 [:storage file-storage/settings-shape]
