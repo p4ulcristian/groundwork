@@ -1247,7 +1247,10 @@
                                                {:log log})
                                              bridge/stop-server!)]
           (health/mark-stage! running-health :started)
-          (log :info :groundwork/started {:groundwork/version (:version settings) :groundwork/port (:port server)})
+          ;; where it listens: its port, or the path of its socket (bridge's :unix-socket)
+          (log :info :groundwork/started (cond-> {:groundwork/version (:version settings)}
+                                           (:port server)        (assoc :groundwork/port (:port server))
+                                           (:unix-socket server) (assoc :groundwork/unix-socket (:unix-socket server))))
           (let [repl (live-repl/start-repl-server! (:live-repl settings)
                                                {:log log :tools (make-live-repl-tools app shaper log app-meter pool counting-pool given)})]
             {:settings settings :shaper shaper :logger running-logger :log log :meter app-meter :texts texts :pool pool

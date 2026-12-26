@@ -76,11 +76,36 @@
     (access/explain-refusal {:pool pool :handlers handlers :tables tables :scope-kinds scope-kinds}
                              (check-asker asker) handler-name params)))
 
+(defn- shapes-within
+  "For a shape that holds maps without being one, the shapes a key is looked for in: each map
+   a shape that is one of several (:multi) may be, each part of a shape with a check beside it
+   (:and). nil for any other shape."
+  [shape]
+  (case (malli/type shape)
+    :multi (map last (malli/children shape))
+    :and   (malli/children shape)
+    nil))
+
+(defn shape-under
+  "The shape of the setting under `setting-key` in `shape`, or nil. A part's settings may be one
+   of several maps (bridge's: a port, or a path), or a map with a check of it: the key is looked
+   for in each, and the first that has it gives its shape."
+  [shape setting-key]
+  (let [shape (malli/schema shape)]
+    (if-let [within (shapes-within shape)]
+      (some #(shape-under % setting-key) within)
+      (malli-util/get-in shape [setting-key]))))
+
+(defn shape-at
+  "The shape of the setting at `path` in `shape`, or nil when no setting is there."
+  [shape path]
+  (reduce (fn [under setting-key] (or (shape-under under setting-key) (reduced nil))) shape path))
+
 (defn- make-explain-setting
   [{:keys [settings-shape docs-of-parts]}]
   (fn [path]
     (let [path   (vec path)
-          shape  (if (empty? path) settings-shape (malli-util/get-in settings-shape path))
+          shape  (shape-at settings-shape path)
           source (get docs-of-parts (first path))]
       {:path  path
        :shape (some-> shape malli/form)
