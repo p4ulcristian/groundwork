@@ -404,11 +404,15 @@
                [:zones [:maybe :string]]]]
    [:exact-decimals [:maybe map?]]])
 
-(defn- check-start-options [options]
-  (when-let [explanation (malli/explain start-options-shape options)]
-    (let [errors (malli-error/humanize explanation)]
-      (throw (ex-info (str "The options have problems: " (pr-str errors))
-                      {:type :groundwork.browser.main/bad-options :errors errors}))))
+(defn- check-start-options
+  "The options, checked in a development build and the tests: they are
+   written in the app's code, so a release has nothing new to find."
+  [options]
+  (when ^boolean goog.DEBUG
+    (when-let [explanation (malli/explain start-options-shape options)]
+      (let [errors (malli-error/humanize explanation)]
+        (throw (ex-info (str "The options have problems: " (pr-str errors))
+                        {:type :groundwork.browser.main/bad-options :errors errors})))))
   options)
 
 (defonce ^:private sending-errors? (atom false))

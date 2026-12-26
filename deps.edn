@@ -41,7 +41,7 @@
   ;; and with it ring-core, whose ring.util.codec reads the errors route's ?since=).
   ;; groundwork plugs it in: its runner answers groundwork-access's steps, its sse lines carry
   ;; groundwork-live-updates's changes, its send-message! is groundwork-screens's send
-  io.github.p4ulcristian/groundwork-bridge   {:git/tag "v0.7.19" :git/sha "50ea512d3eb8c3cc58c55d3169c228f3e2d8eb64"}
+  io.github.p4ulcristian/groundwork-bridge   {:git/tag "v0.7.20" :git/sha "ccbfb63c28aaeb614e373120b8c663a17e295388"}
   ;; groundwork-access: who is asking and what may they do, sessions, tokens, outside issuers
   ;; and access, its own library, github.com/p4ulcristian/groundwork-access (it brings malli,
   ;; test.check and nimbus-jose-jwt); its steps are groundwork-steps's, its leak test is
@@ -59,12 +59,12 @@
   ;; react and react-dom are package.json's), and the address bar it follows; the browser's
   ;; side only, its own library, github.com/p4ulcristian/groundwork-screens; its sends are
   ;; handed in (groundwork-bridge's send-message!)
-  io.github.p4ulcristian/groundwork-screens     {:git/tag "v0.10.7" :git/sha "3793dfcc80f74ebc66fbef6b0e7cade606164648"}
+  io.github.p4ulcristian/groundwork-screens     {:git/tag "v0.10.8" :git/sha "814e62d631675f7263ea5a946cab07502583fbc3"}
   ;; groundwork-controls: the keyboard and gamepads, every device's shortcuts in one list, and
   ;; the arrows, d-pad and left stick moving the focus by position; the browser's side only,
   ;; its own library, github.com/p4ulcristian/groundwork-controls; handed the page shown
   ;; (groundwork-screens's find-page)
-  io.github.p4ulcristian/groundwork-controls    {:git/tag "v0.1.16" :git/sha "ff9b143"}
+  io.github.p4ulcristian/groundwork-controls    {:git/tag "v0.1.17" :git/sha "24dcf5ec35bf16da9cc44e68077deaf252c62b67"}
   ;; groundwork-languages: which language a request, a page and an address are in; both
   ;; sides, its own library, github.com/p4ulcristian/groundwork-languages (groundwork-screens brings
   ;; it to the browser too)
